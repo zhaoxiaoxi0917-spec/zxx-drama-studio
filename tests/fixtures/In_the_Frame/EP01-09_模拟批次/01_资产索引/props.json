@@ -1,0 +1,64 @@
+{
+  "source": "https://t2v.xiaoice.com/t2v/archive/prop?novelId=feishu_in_the_frame_20261127162007_e73961&sessionId=pipeline_9c34f415-7ba6-4ce2-a456-3030bd7bf246",
+  "ip": "feishu_in_the_frame_20261127162007_e73961",
+  "ep01_09_total": 39,
+  "all_have_ref_image": true,
+  "ep01_props": [
+    {
+      "id": 1,
+      "name": "匿名拍摄者的白色面具",
+      "eps": [
+        1,
+        13,
+        19,
+        27
+      ],
+      "status": "参考图已有"
+    },
+    {
+      "id": 2,
+      "name": "匿名账号的笔记本电脑叠加指控视频十万观看页面",
+      "eps": [
+        1,
+        4,
+        9
+      ],
+      "status": "参考图已有"
+    },
+    {
+      "id": 3,
+      "name": "战场士兵的剑",
+      "eps": [
+        1
+      ],
+      "status": "参考图已有"
+    },
+    {
+      "id": 4,
+      "name": "匿名账号的笔记本电脑",
+      "eps": [
+        1
+      ],
+      "status": "参考图已有"
+    },
+    {
+      "id": 5,
+      "name": "匿名账号的笔记本电脑叠加第一条指控字幕页面",
+      "eps": [
+        1
+      ],
+      "status": "参考图已有"
+    },
+    {
+      "id": 6,
+      "name": "Mara的手机计时器",
+      "eps": [
+        1
+      ],
+      "status": "参考图已有"
+    }
+  ],
+  "gaps": [
+    "EP01: 电影最佳女主角金属奖杯（道具库全表119行未见独立道具图）"
+  ]
+}

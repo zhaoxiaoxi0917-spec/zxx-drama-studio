@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "zxx-drama-studio": {
+      "command": "/Users/zhaoxiaoxi/Desktop/AI短剧制作/02_Antigravity制作/ZXX_Drama_Studio/zxx-drama-studio/.venv/bin/python",
+      "args": [
+        "-m",
+        "backend.mcp_server"
+      ],
+      "env": {
+        "PYTHONPATH": "/Users/zhaoxiaoxi/Desktop/AI短剧制作/02_Antigravity制作/ZXX_Drama_Studio/zxx-drama-studio"
+      }
+    }
+  }
+}

@@ -1,0 +1,212 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
+const {compileBatch} = require('../scripts/batch_form.cjs');
+const {verifyVideoForm,clickVerifiedVideo,runVideoBatch} = require('../scripts/browser_form.cjs');
+
+function fixture() {
+  const novel_id = 'feishu_offline';
+  const draft = {body:'【场景】\n窗边。\n【人设】\nNora。\n【道具】\n墨绿礼袋；象牙礼袋。\n【硬性生成约束】\nKeep the original line.',
+    ip:['nora'],images:['room','green','white']};
+  const handoff = {novel_id,segments:{'EP08-S1':draft}};
+  const library = {novel_id,template:{WorkflowKey:'OFFLINE',Input:{duration:30,ratio:'9:16',resolution:'480p',
+    output_format:'mp4',wf:{model:'fixture',video:{video_url:'stale'},audios:['stale']}}},
+    assets:{nora:{kind:'role',english:'Nora',value:{_id:'n',seedance2_asset_id:'n1',novel_id}},
+      room:{kind:'scene',anchor:'窗边',value:'https://local.invalid/room'},
+      green:{kind:'prop',anchor:'墨绿礼袋',value:'https://local.invalid/green'},
+      white:{kind:'prop',anchor:'象牙礼袋',value:'https://local.invalid/white'}}};
+  // A separate approved inventory and upload receipts, not derived from the test's working catalogue.
+  handoff.confirmedBindings = {nora:{kind:'role',assetId:'n1',libraryId:'n',english:'Nora'}};
+  for (const [key,kind] of [['green','prop'],['white','prop'],['room','scene']]) {
+    const hash=crypto.createHash('sha256').update('approved-'+key).digest('hex');
+    handoff.confirmedBindings[key]={kind,url:'https://local.invalid/'+key,sha256:hash};
+    library.assets[key].sha256=hash;
+  }
+  return {handoff,library,draft};
+}
+function realChips(job) {
+  return [...job.payload.Input.wf.prompt.matchAll(/【(IP\d+|图\d+)】/g)].map(m =>
+    [m[0],job.bindings.find(b=>b.slot === m[1]).mapId || 'this-page-id']);
+}
+function one(f=fixture()) {
+  const batch = compileBatch(f.handoff,f.library);
+  assert.deepEqual(batch.issues,[]);
+  return batch.jobs[0];
+}
+
+test('整批从未加标签的全文排槽，去除旧草稿视频音频',()=>{
+  const f=fixture(), job=one(f), wf=job.payload.Input.wf;
+  assert.match(wf.prompt,/【人设】\nNora = 【IP1】/);
+  assert.match(wf.prompt,/墨绿礼袋【图2】；象牙礼袋【图3】/);
+  assert.equal(wf.video,undefined);
+  assert.equal(wf.audios,undefined);
+  assert.equal(verifyVideoForm(job,job.payload,realChips(job)).normalized,false);
+});
+test('两只礼袋的已写标签对调，只拦截错误段',()=>{
+  const f=fixture(), job=one(f);
+  f.handoff.segments['EP08-S2']={...f.draft, platformPrompt:job.payload.Input.wf.prompt
+    .replace('第1段','第2段').replace('墨绿礼袋【图2】；象牙礼袋【图3】','墨绿礼袋【图3】；象牙礼袋【图2】')};
+  const batch=compileBatch(f.handoff,f.library);
+  assert.equal(batch.jobs.length,1);
+  assert.match(batch.issues[0].reason,/实物或造型/);
+});
+test('旧正文、别集标题、未知素材、跨剧 IP、重复段各有依据',()=>{
+  const f=fixture();
+  for (const [mutation,reason] of [
+    [v=>v.draft.platformPromptSha256='bad',/版本/],
+    [v=>v.draft.body='第9集 第1段\n'+v.draft.body,/标题/],
+    [v=>v.draft.ip.push('missing'),/未登记/],
+    [v=>v.library.assets.nora.value.novel_id='other',/标识/]]) {
+    const x=fixture();mutation(x);assert.match(compileBatch(x.handoff,x.library).issues[0].reason,reason);
+  }
+  f.handoff.segments['8-1']=f.draft;
+  assert.throws(()=>compileBatch(f.handoff,f.library),/重复/);
+});
+test('读回校验按标签实体、全文、规格和媒体逐项比对',()=>{
+  const job=one(), chips=realChips(job);
+  const wrong=structuredClone(chips);
+  [wrong[2][1],wrong[3][1]]=[wrong[3][1],wrong[2][1]];
+  assert.throws(()=>verifyVideoForm(job,job.payload,wrong),/错绑/);
+  for (const edit of [p=>p.Input.duration=15,p=>p.Input.wf.prompt+=' x',p=>p.Input.wf.images.reverse(),
+    p=>p.Input.wf.video={video_url:'stale'}]) {
+    const payload=structuredClone(job.payload);edit(payload);
+    assert.throws(()=>verifyVideoForm(job,payload,chips));
+  }
+});
+test('带脸道具编入 IP 尾槽，留在道具栏，只认本页文件与标签 ID',t=>{
+  const f=fixture(), dir=fs.mkdtempSync(path.join(os.tmpdir(),'zxx-face-'));t.after(()=>fs.rmSync(dir,{recursive:true}));
+  const file=path.join(dir,'证件照.png');fs.writeFileSync(file,'fixture');
+  f.library.assets.photo={kind:'prop',anchor:'证件照',file,sha256:crypto.createHash('sha256').update('fixture').digest('hex')};
+  f.draft.ip.unshift('photo'); f.draft.body=f.draft.body.replace('象牙礼袋。','象牙礼袋。证件照。');
+  const job=one(f),actual=structuredClone(job.payload);
+  assert.match(actual.Input.wf.prompt,/人设】\nNora = 【IP1】/);
+  assert.match(actual.Input.wf.prompt,/证件照【IP2】/);
+  actual.Input.wf.ipList.push({name:'证件照.png',clientId:'this-page-id'});
+  verifyVideoForm(job,actual,realChips(job));
+  actual.Input.wf.ipList.at(-1).clientId='stale-id';
+  assert.throws(()=>verifyVideoForm(job,actual,realChips(job)),/错绑/);
+});
+test('只在有现场尺寸范围时拦截超限道具图',()=>{
+  const f=fixture();f.library.limits={imageAspect:[0.4,2.5]};
+  for (const k of f.draft.images) f.library.assets[k].size=[900,900];
+  f.library.assets.green.size=[3000,1000];
+  assert.match(compileBatch(f.handoff,f.library).issues[0].reason,/green 宽高比 3.00/);
+});
+function tabFixture(job) {
+  let clipboard,applied,show=false,clicks=0;
+  const locator = {filter(){return this},async waitFor(){},async innerText(){return JSON.stringify(applied)},
+    locator(){return this},async evaluateAll(){return realChips(job)},async isVisible(){return show},
+    getByRole(){return {click:async()=>{show=false}}}};
+  const tab={clipboard:{async writeText(s){clipboard=s}},playwright:{locator(){return locator},
+    getByRole(kind,{name}) {
+      if (kind==='dialog') return locator;
+      return {click:async()=>{
+        if(name==='从剪贴板填入')applied=JSON.parse(clipboard);
+        else if(name==='查看 JSON 示例')show=true;
+        else if(name==='提 交')clicks++;
+        else throw Error(name);
+      }};
+    }}};
+  return {tab,clicks:()=>clicks};
+}
+test('自动导入、原子许可、回执及云端监测一轮，重复/未知段先对账',async()=>{
+  const f=fixture();f.draft.requiredAssets=['nora','room','green','white'];
+  const job=one(f),{tab,clicks}=tabFixture(job);
+  const known={...job,segment:'EP08-S2'}, pending={...job,segment:'EP08-S3'};
+  const permit={novel_id:job.novel_id,segment:'EP08-S01',mode:'live',claim_id:'simulation-key',click_allowed:true};
+  const tracked=[],marks=[];
+  const results=await runVideoBatch(tab,[job,known,pending],{
+    stopped:async()=>false,
+    disposition:async j=>j===known?{state:'submitted',receipt:'known'}:j===pending?{state:'held'}:{state:'new'},
+    claim:async()=>permit,currentReceipt:async()=>'receipt',record:async()=>{},reconcile:async()=>new Map(),
+    observeCards:async ids=>{tracked.push(ids);return new Map(ids.map(id=>[id,{state:'ready',evidence:'mock player'}]))},
+    mark:async r=>marks.push(r.segment),waitForNextPoll:async()=>assert.fail('all ready')},'ready');
+  assert.deepEqual(results.map(r=>r.state),['ready','ready','held']);
+  assert.equal(clicks(),1);assert.equal(marks.length,2);assert.deepEqual(tracked,[['receipt','known']]);
+  await assert.rejects(clickVerifiedVideo(tab,job,{...permit}),/已使用/);
+});
+test('只填稿零点击，撤权后零点击，旧台账真实认领结构可直接消费',async()=>{
+  const f=fixture();f.draft.requiredAssets=['nora','room','green','white'];
+  const job=one(f),{tab,clicks}=tabFixture(job);
+  const io={stopped:async()=>false,disposition:async()=>({state:'new'}),draft:async()=>{}};
+  await runVideoBatch(tab,[job],io,'draft');
+  let n=0;await runVideoBatch(tab,[job],{...io,stopped:async()=>++n>=2},'submitted');
+  assert.equal(clicks(),0);
+  const guard={click_allowed:true,ip:job.novel_id,item:'EP8-S1',id:99,kind:'video',status:'claimed'};
+  await assert.rejects(clickVerifiedVideo(tab,job,{...guard,ip:'wrong'}),/缺本段/);
+  await clickVerifiedVideo(tab,job,guard);assert.equal(clicks(),1);
+});
+test('原任务卡的播放器与填写的30秒分开，卡片状态互不串用',()=>{
+  const {parseVideoCards}=require('../scripts/browser_form.cjs'),a='WF'+'a'.repeat(32),b='WF'+'b'.repeat(32);
+  const cards=parseVideoCards('1 container '+a+'\n 2 text 30秒\n 3 text 生成中\n4 container '+b+'\n 5 text 00:00 / 00:30\n 6 image cloud-download');
+  assert.equal(cards.get(a).state,'generating');assert.equal(cards.get(b).state,'ready');
+});
+test('旧清单读取原定稿路径、摘要和用途，保留长句并移动人设标签',t=>{
+  const {legacyHandoff}=require('../scripts/batch_form.cjs'), f=fixture();
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zxx-legacy-'));t.after(()=>fs.rmSync(dir,{recursive:true}));
+  const body='第8集 第1段\n◆人设\nNora，保持上一段的羊毛大衣【IP1】。';
+  const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
+  fs.writeFileSync(path.join(dir,'稿.txt'),body);fs.writeFileSync(path.join(dir,'角色.png'),'fixture');
+  const old={'剧目IP':f.handoff.novel_id,'模型':'fixture','时长秒':'30','分辨率':'480p','宽高比':'9:16','格式':'MP4',
+    '各段':[{'集段':'8-1','定稿':'稿.txt','定稿SHA256':hash(body),'正文':body,'平台正文SHA256':hash(body),
+      '素材':[{'键':'nora','引用':'IP1','文件':'角色.png','SHA256':hash('fixture')}]}]};
+  f.library.assets.nora.sha256=hash('fixture');
+  const batch=compileBatch(legacyHandoff(old,dir),f.library);
+  assert.deepEqual(batch.issues,[]);assert.match(batch.jobs[0].payload.Input.wf.prompt,/Nora = 【IP1】，保持上一段的羊毛大衣。/);
+});
+test('点击后回执暂缺仍提交下一就绪段，保留未知认领',async()=>{
+  const f=fixture();f.draft.requiredAssets=['nora','room','green','white'];
+  const job=one(f),next={...job,segment:'8-2',part:2,payload:structuredClone(job.payload)};
+  next.payload.Input.wf.prompt=next.payload.Input.wf.prompt.replace('第1段','第2段');
+  const {tab,clicks}=tabFixture(job),records=[],queued=[];
+  const r=await runVideoBatch(tab,[job,next],{stopped:async()=>false,disposition:async()=>({state:'new'}),
+    claim:async j=>({mode:'live',novel_id:j.novel_id,segment:j.segment,claim_id:'pending-'+j.segment,click_allowed:true}),
+    currentReceipt:async j=>j===job?null:'fixture-2',unknown:async j=>queued.push(j.segment),
+    record:async (j,id)=>records.push(id),reconcile:async()=>new Map()},'submitted');
+  assert.deepEqual(r.map(x=>x.state),['reconcile','submitted']);assert.deepEqual(records,['fixture-2']);
+  assert.deepEqual(queued,[job.segment]);assert.equal(clicks(),2);
+});
+test('同名角色的两套造型交换槽位，按造型锚点拒绝',()=>{
+  const f=fixture();
+  f.library.assets.nora.anchor='红冠的 Nora';
+  f.library.assets.nora2={...f.library.assets.nora,anchor:'歪冠的 Nora',
+    value:{...f.library.assets.nora.value,_id:'n2',seedance2_asset_id:'n2-map'}};
+  f.draft.ip.push('nora2');
+  f.draft.body=f.draft.body.replace('Nora。','红冠的 Nora = 【IP2】。\n歪冠的 Nora = 【IP1】。');
+  assert.match(compileBatch(f.handoff,f.library).issues[0].reason,/造型定位/);
+});
+
+test('定稿指定第五张接戏图，输入和正文同时漏掉仍拦截',()=>{
+  const f=fixture();f.draft.requiredAssets=['nora','room','green','white','insert'];
+  const batch=compileBatch(f.handoff,f.library);
+  assert.deepEqual(batch.jobs,[]);assert.match(batch.issues[0].reason,/缺 insert/);
+});
+test('同剧其他造型或反打图误登记在目录中，即使标签会自洽也拦截',()=>{
+  const person=fixture();
+  person.library.assets.nora.value={...person.library.assets.nora.value,_id:'other',seedance2_asset_id:'same-show-other-look'};
+  assert.match(compileBatch(person.handoff,person.library).issues[0].reason,/已核角色或造型/);
+  const room=fixture();room.library.assets.room.value='https://local.invalid/reverse-room';
+  assert.match(compileBatch(room.handoff,room.library).issues[0].reason,/已核原图/);
+});
+test('缺来源凭据时不领取提交额度，其他已核段继续',async()=>{
+  const f=fixture();f.draft.requiredAssets=['nora','room','green','white'];
+  delete f.handoff.confirmedBindings.white;
+  const pending=one(f), ok=fixture();ok.draft.requiredAssets=[...f.draft.requiredAssets];
+  const clear={...one(ok),segment:'EP08-S2'};
+  const {tab,clicks}=tabFixture(clear),claimed=[];
+  const io={stopped:async()=>false,disposition:async()=>({state:'new'}),
+    claim:async j=>{claimed.push(j.segment);return {click_allowed:true,mode:'live',novel_id:j.novel_id,segment:j.segment,claim_id:'only-clear'}},
+    currentReceipt:async()=>'mock-id',record:async()=>{}};
+  const result=await runVideoBatch(tab,[pending,clear],io,'submitted');
+  assert.match(result[0].reason,/white 待核原图/);assert.deepEqual(claimed,[clear.segment]);assert.equal(clicks(),1);
+});
+test('同名造型允许用标签后的原文核实，互换指向后拦截',()=>{
+  const f=fixture();f.draft.ip.push('nora2');f.draft.requiredAssets=[...f.draft.ip,...f.draft.images];
+  f.library.assets.nora2={...f.library.assets.nora,value:{...f.library.assets.nora.value,_id:'n2',seedance2_asset_id:'n2-map'}};
+  f.handoff.confirmedBindings.nora2={kind:'role',assetId:'n2-map',libraryId:'n2',english:'Nora'};
+  f.draft.body=f.draft.body.replace('Nora。','Nora = 【IP1】（红冠正戴），Nora = 【IP2】（红冠歪戴）。');
+  f.draft.contexts={nora:'{@}（红冠正戴）',nora2:'{@}（红冠歪戴）'};
+  assert.deepEqual(one(f).bindingCheck.issues,[]);
+  f.draft.contexts.nora='{@}（红冠歪戴）';
+  assert.match(compileBatch(f.handoff,f.library).issues[0].reason,/造型或实物/);
+});

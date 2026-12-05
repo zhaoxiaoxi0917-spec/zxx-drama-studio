@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ZX Studio V3 — Atmospheric Blue &amp; White Silk Gradient Workbench</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      /* Atmospheric Blue-White Silk Mesh Canvas (Antigravity / Apple Pro luminous depth) */
+      background:
+        radial-gradient(960px 560px at 8% -6%, rgba(56, 189, 248, 0.16), transparent 62%),
+        radial-gradient(880px 540px at 92% 4%, rgba(59, 130, 246, 0.18), transparent 60%),
+        radial-gradient(760px 480px at 52% 108%, rgba(147, 197, 253, 0.22), transparent 65%),
+        linear-gradient(160deg, #F8FBFF 0%, #EEF4FC 52%, #E6EFFB 100%);
+      color: #0B1730;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Frosted Translucent Ceramic Chrome */
+    .surface-chrome {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(241, 247, 255, 0.62) 100%);
+      backdrop-filter: blur(26px) saturate(165%);
+      -webkit-backdrop-filter: blur(26px) saturate(165%);
+      border-color: rgba(37, 99, 235, 0.10);
+    }
+    /* Elevated Frosted Porcelain Sheet with Silk Sheen */
+    .surface-sheet {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 250, 255, 0.76) 100%);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 0 0 1px rgba(37, 99, 235, 0.08),
+        0 2px 4px rgba(15, 38, 92, 0.03),
+        0 14px 32px -12px rgba(29, 78, 216, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .surface-recessed {
+      background: linear-gradient(180deg, rgba(235, 243, 255, 0.72) 0%, rgba(244, 248, 255, 0.55) 100%);
+      border: 1px solid rgba(37, 99, 235, 0.10);
+    }
+    .btn-sapphire {
+      background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 58%, #153494 100%);
+      color: #FFFFFF;
+      box-shadow:
+        0 6px 18px -4px rgba(29, 78, 216, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+    .btn-sapphire:hover {
+      filter: brightness(1.05);
+    }
+    .btn-ghost {
+      background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(241,247,255,0.82) 100%);
+      color: #1E3A6E;
+      border: 1px solid rgba(37, 99, 235, 0.14);
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.05), inset 0 1px 0 #FFFFFF;
+    }
+    .btn-ghost:hover {
+      border-color: rgba(37, 99, 235, 0.28);
+    }
+    .grad-beam {
+      background: linear-gradient(90deg, #7DD3FC 0%, #3B82F6 55%, #1D4ED8 100%);
+    }
+    .grad-pill-active {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EAF3FF 100%);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      box-shadow: 0 4px 14px -4px rgba(29, 78, 216, 0.16), inset 0 1px 0 #FFFFFF;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-xs">
+
+  <!-- TOP ATMOSPHERIC FROSTED PIPELINE BAR -->
+  <header class="surface-chrome h-[56px] shrink-0 border-b px-4 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-[210px]">
+      <div class="flex items-center gap-2">
+        <svg viewBox="0 0 120 120" class="w-7 h-7 shrink-0" fill="none">
+          <defs>
+            <linearGradient id="tZ3" x1="20" y1="22" x2="100" y2="98" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0A1E5E"/><stop offset="38%" stop-color="#1749CF"/><stop offset="74%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#7DD3FC"/>
+            </linearGradient>
+            <linearGradient id="tX3" x1="22" y1="24" x2="98" y2="96" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#BAE6FD"/><stop offset="52%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#1D4ED8"/>
+            </linearGradient>
+          </defs>
+          <path d="M24 26 C36 26 47 38 60 60 C73 82 84 94 96 94" stroke="url(#tX3)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M24 28 H84 C90 28 92 34 88 39 L32 81 C28 86 30 92 36 92 H96" stroke="#F4F8FF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+          <path d="M24 28 H84 C90 28 92 34 88 39 L32 81 C28 86 30 92 36 92 H96" stroke="url(#tZ3)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="font-semibold tracking-tight text-sm bg-gradient-to-r from-[#0A1E5E] via-[#1D4ED8] to-[#3B82F6] bg-clip-text text-transparent">ZX Studio</span>
+      </div>
+      <span class="text-[#93B4E8]">/</span>
+      <button class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-white/70 transition text-[#0B1730] font-medium">
+        <span>In_the_Frame</span>
+        <span class="mono text-[#5B7296]">EP01–09</span>
+        <svg class="w-3.5 h-3.5 text-[#5B7296]" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.5 6.5L8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <nav id="pipeline-nav" class="flex items-center gap-1"></nav>
+
+    <div class="flex items-center gap-2">
+      <button class="btn-ghost px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full grad-beam"></span>
+        <span>IDE 热同步</span>
+        <span class="mono text-[#5B7296]">14ms</span>
+      </button>
+      <button id="btn-primary-action" class="btn-sapphire px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>推进下一阶段</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3-PANE LUMINOUS STUDIO BODY -->
+  <div class="flex-1 flex min-h-0 overflow-hidden">
+    <!-- LEFT FROSTED RAIL -->
+    <aside class="surface-chrome w-[224px] shrink-0 border-r flex flex-col justify-between p-3 overflow-y-auto">
+      <div class="space-y-4">
+        <div>
+          <div class="px-2 pb-1.5 flex items-center justify-between text-[#5B7296] font-medium">
+            <span>分集与段落流</span>
+            <span class="mono">27 段</span>
+          </div>
+          <div id="segment-tree" class="space-y-1.5"></div>
+        </div>
+
+        <div class="pt-3 border-t border-[#2563EB]/10 space-y-1">
+          <div class="px-2 pb-1 text-[#5B7296] font-medium">工作台引擎</div>
+          <div class="px-2 py-1.5 rounded-md flex items-center justify-between text-[#334B73]">
+            <span>短剧 Skills 路由</span><span class="mono font-medium text-[#1D4ED8]">01–11</span>
+          </div>
+          <div class="px-2 py-1.5 rounded-md flex items-center justify-between text-[#334B73]">
+            <span>0-Token 已省</span><span class="mono font-medium text-[#0B1730]">18.4w</span>
+          </div>
+          <div class="px-2 py-1.5 rounded-md flex items-center justify-between text-[#334B73]">
+            <span>默认 API #1</span><span class="mono font-medium text-[#1D4ED8]">xiaoice</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom App Icon Card -->
+      <div class="surface-sheet rounded-xl p-2.5 flex items-center gap-2.5">
+        <svg viewBox="0 0 512 512" class="w-10 h-10 shrink-0" fill="none">
+          <defs>
+            <linearGradient id="sB3" x1="56" y1="36" x2="456" y2="476" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#EEF5FF"/><stop offset="100%" stop-color="#D2E4FF"/>
+            </linearGradient>
+            <linearGradient id="zL3" x1="136" y1="146" x2="380" y2="366" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0A1E5E"/><stop offset="38%" stop-color="#1749CF"/><stop offset="75%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#7DD3FC"/>
+            </linearGradient>
+            <linearGradient id="xP3" x1="144" y1="150" x2="372" y2="364" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#E0F2FE"/><stop offset="45%" stop-color="#7DD3FC"/><stop offset="100%" stop-color="#1D4ED8"/>
+            </linearGradient>
+          </defs>
+          <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#sB3)" stroke="#2563EB" stroke-opacity="0.16" stroke-width="8"/>
+          <path d="M148 152 C186 152 216 190 256 256 C296 322 326 360 364 360" stroke="url(#xP3)" stroke-width="40" stroke-linecap="round"/>
+          <path d="M148 160 H326 C344 160 350 176 338 192 L174 322 C162 338 168 352 186 352 H364" stroke="#F3F8FF" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+          <path d="M148 160 H326 C344 160 350 176 338 192 L174 322 C162 338 168 352 186 352 H364" stroke="url(#zL3)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="min-w-0">
+          <div class="font-semibold text-[#0B1730] truncate">ZX Studio</div>
+          <div class="mono text-[#5B7296] truncate">macOS .app · :8765</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS -->
+    <main id="center-canvas" class="flex-1 overflow-y-auto p-6 space-y-5"></main>
+
+    <!-- RIGHT FROSTED INSPECTOR -->
+    <aside id="right-inspector" class="surface-chrome w-[276px] shrink-0 border-l p-4 overflow-y-auto space-y-4"></aside>
+  </div>
+
+  <script>
+    const STAGES = [
+      { id: 'script', num: '01', label: '剧本切段' },
+      { id: 'gate1',  num: '02', label: '资产核图 · G1' },
+      { id: 'prompt', num: '03', label: '七栏导演台' },
+      { id: 'qa',     num: '04', label: 'A05 独立审查' },
+      { id: 'gate2',  num: '05', label: '小冰投产 · G2' },
+    ];
+    const SEGMENTS = [
+      { id: 'EP01_S01', dur: '30.0s', shots: 12, words: 48, score: '96', progress: 100, status: '已过审' },
+      { id: 'EP01_S02', dur: '30.0s', shots: 11, words: 52, score: '待审', progress: 65, status: '写词中' },
+      { id: 'EP01_S03', dur: '30.0s', shots: 10, words: 44, score: '草稿', progress: 35, status: '待核图' },
+      { id: 'EP02_S01', dur: '30.0s', shots: 12, words: 51, score: '94', progress: 85, status: '待投产' },
+    ];
+    const SHOTS = [
+      { id: '01', range: '00:00–00:02.4', size: 'MS', move: '缓推', focus: '总裁办夜景建立，Ethan 停在落地窗右前 1.2m', line: 'You signed the transfer without telling me.' },
+      { id: '02', range: '00:02.4–00:05.1', size: 'CU', move: '定镜', focus: 'Claire 正面近景情绪承接，瞳孔微颤，面部柔光无油亮', line: 'I had forty-eight hours before the board froze it.' },
+      { id: '03', range: '00:05.1–00:07.8', size: 'OTS', move: '微摇', focus: '过 Ethan 左肩看 Claire 推回文件夹，手位落于桌沿中线', line: 'Check clause seven.' },
+      { id: '04', range: '00:07.8–00:10.5', size: 'MCU', move: '跟移', focus: 'Ethan 俯身视线下压，未切手部特写，保留双人张力', line: 'You never trusted me with the company.' },
+      { id: '05', range: '00:10.5–00:13.2', size: 'CU', move: '缓推', focus: 'Claire 听者反应特写，克制深吸气后抬眼直视', line: '(Silence · 呼吸声窗 0.8s)' },
+    ];
+
+    let activeStage = 'prompt';
+    let activeSeg = 'EP01_S01';
+    let activeShot = '02';
+    let sliderPos = 54;
+
+    function renderPipeline() {
+      const nav = document.getElementById('pipeline-nav');
+      const curIdx = STAGES.findIndex(s => s.id === activeStage);
+      nav.innerHTML = STAGES.map((st, idx) => {
+        const isCurrent = st.id === activeStage;
+        const isDone = idx < curIdx;
+        return `
+          ${idx > 0 ? `<div class="w-6 h-[2px] rounded-full ${idx <= curIdx ? 'grad-beam' : 'bg-[#CBD9EE]'}"></div>` : ''}
+          <button data-stage="${st.id}" class="px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
+            isCurrent ? 'grad-pill-active text-[#0B1730] font-semibold' : 'text-[#5B7296] hover:text-[#0B1730] hover:bg-white/60'
+          }">
+            <span class="mono w-4 h-4 rounded-full flex items-center justify-center text-[11px] ${
+              isCurrent ? 'btn-sapphire' : isDone ? 'bg-gradient-to-br from-[#BAE6FD] to-[#93C5FD] text-[#0F2A6B]' : 'bg-[#E2ECFA] text-[#5B7296]'
+            }">${st.num}</span>
+            <span>${st.label}</span>
+          </button>
+        `;
+      }).join('');
+      nav.querySelectorAll('button').forEach(btn => { btn.onclick = () => { activeStage = btn.dataset.stage; renderAll(); }; });
+    }
+
+    function renderTree() {
+      const tree = document.getElementById('segment-tree');
+      tree.innerHTML = SEGMENTS.map(seg => {
+        const active = seg.id === activeSeg;
+        return `
+          <button data-seg="${seg.id}" class="w-full text-left px-2.5 py-2 rounded-xl transition cursor-pointer ${
+            active ? 'surface-sheet text-[#0B1730]' : 'text-[#445B80] hover:bg-white/55'
+          }">
+            <div class="flex items-center justify-between">
+              <span class="mono font-semibold ${active ? 'text-[#1D4ED8]' : 'text-[#0B1730]'}">${seg.id}</span>
+              <span class="mono text-[#5B7296]">${seg.score}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-[#5B7296]">
+              <span class="mono">${seg.shots}镜 · ${seg.words}w</span><span>${seg.status}</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-[#DCE7F7] overflow-hidden">
+              <div class="h-full rounded-full ${active ? 'grad-beam' : 'bg-[#94B0DB]'}" style="width:${seg.progress}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      tree.querySelectorAll('button').forEach(btn => { btn.onclick = () => { activeSeg = btn.dataset.seg; renderAll(); }; });
+    }
+
+    function renderCenter() {
+      const main = document.getElementById('center-canvas');
+      if (activeStage === 'script') {
+        main.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="mono text-[#5B7296]">STAGE 01 · 0-TOKEN SCRIPT SEGMENTATION</div>
+              <h1 class="text-base font-semibold text-[#0B1730] mt-0.5">剧本切段与逐字原声冻结 — ${activeSeg}</h1>
+            </div>
+            <div class="flex gap-2">
+              <span class="surface-sheet px-3 py-1.5 rounded-lg mono text-[#1E3A6E]">词数上限 ≤ 55w</span>
+              <button class="btn-sapphire px-3 py-1.5 rounded-lg font-medium">重新 0-Token 切段</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-12 gap-4">
+            <div class="col-span-7 surface-sheet rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-[#2563EB]/10">
+                <span class="font-semibold">原剧本切片 (EP01 · Scene 1)</span>
+                <span class="mono text-[#1D4ED8]">48 English Words · 锁定</span>
+              </div>
+              <div class="space-y-2.5 text-[#2C4268] leading-relaxed">
+                <p><span class="mono text-[#1D4ED8] font-semibold">ETHAN:</span> "You signed the transfer without telling me."</p>
+                <p><span class="mono text-[#1D4ED8] font-semibold">CLAIRE:</span> "I had forty-eight hours before the board froze it. Check clause seven."</p>
+                <p><span class="mono text-[#1D4ED8] font-semibold">ETHAN:</span> "You never trusted me with the company."</p>
+              </div>
+            </div>
+            <div class="col-span-5 surface-sheet rounded-2xl p-5 space-y-3">
+              <div class="font-semibold pb-2 border-b border-[#2563EB]/10">冻结资产索引 (透传 Gate 1)</div>
+              <div class="space-y-2">
+                <div class="surface-recessed rounded-xl p-2.5 flex justify-between"><span>场景</span><span class="mono text-[#0B1730]">总裁办公室_夜景</span></div>
+                <div class="surface-recessed rounded-xl p-2.5 flex justify-between"><span>人设</span><span class="mono text-[#0B1730]">Ethan-西装 / Claire-白裙</span></div>
+                <div class="surface-recessed rounded-xl p-2.5 flex justify-between"><span>道具</span><span class="mono text-[#0B1730]">黑色股权转让文件夹</span></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (activeStage === 'gate1') {
+        main.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="mono text-[#5B7296]">STAGE 02 · HUMAN GATE 1 · ASSET VERIFICATION</div>
+              <h1 class="text-base font-semibold text-[#0B1730] mt-0.5">资产核图与改图对比舱（手搓列优先）</h1>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn-ghost px-3 py-1.5 rounded-lg">CDP 采集飞书资产表</button>
+              <button class="btn-sapphire px-3 py-1.5 rounded-lg font-medium">确认采纳并放行闸门 1</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-12 gap-4">
+            <div class="col-span-5 surface-sheet rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">原图 / Gemini 3 补面滑动对比</span>
+                <span class="mono text-[#1D4ED8]" id="slider-readout">${sliderPos}%</span>
+              </div>
+              <div class="relative h-[220px] rounded-xl overflow-hidden border border-[#2563EB]/15 select-none">
+                <div class="absolute inset-0 bg-gradient-to-br from-[#EAF2FF] via-[#D8E7FA] to-[#C2D8F5] flex items-end p-3">
+                  <span class="px-2 py-0.5 rounded bg-white/90 mono text-[#334B73]">原参考图 · 缺反打面</span>
+                </div>
+                <div id="compare-overlay" class="absolute inset-y-0 left-0 bg-gradient-to-br from-[#0A1E5E] via-[#1D4ED8] to-[#38BDF8] flex items-end p-3 overflow-hidden" style="width:${sliderPos}%">
+                  <span class="px-2 py-0.5 rounded bg-white/95 mono text-[#1D4ED8] whitespace-nowrap">Gemini 3 补反打面 · 光影对齐</span>
+                </div>
+                <div id="compare-line" class="absolute inset-y-0 w-[2px] bg-white shadow" style="left:${sliderPos}%"></div>
+              </div>
+              <input id="compare-range" type="range" min="10" max="90" value="${sliderPos}" class="w-full accent-[#1D4ED8] cursor-pointer" />
+            </div>
+            <div class="col-span-7 surface-sheet rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-[#2563EB]/10">
+                <span class="font-semibold">04/05 静帧改图提示词 · 总裁办公室_夜景（反打机位）</span>
+                <span class="mono px-2 py-0.5 rounded bg-gradient-to-r from-[#E0F2FE] to-[#DBEAFE] text-[#1D4ED8]">9:16 · Gemini 3</span>
+              </div>
+              <div class="surface-recessed rounded-xl p-3 text-[#2C4268] leading-relaxed">
+                保留原参考图胡桃木护墙板、大理石办公桌与窗外城市冷蓝夜色，补全门侧反打墙面结构与书柜景深；自然柔和漫反射布光，无过重滤镜反光，严守 EP01_S01 末态人物站位锚点。
+              </div>
+            </div>
+          </div>
+        `;
+        const rng = document.getElementById('compare-range');
+        rng.oninput = (e) => {
+          sliderPos = e.target.value;
+          document.getElementById('compare-overlay').style.width = sliderPos + '%';
+          document.getElementById('compare-line').style.left = sliderPos + '%';
+          document.getElementById('slider-readout').textContent = sliderPos + '%';
+        };
+      } else if (activeStage === 'prompt') {
+        const currentShot = SHOTS.find(s => s.id === activeShot) || SHOTS[0];
+        main.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="mono text-[#5B7296]">STAGE 03 · 7-COLUMN DIRECTOR WORKBENCH · ${activeSeg}</div>
+              <h1 class="text-base font-semibold text-[#0B1730] mt-0.5">短剧 Skills 自动编导与七栏提示词台</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn-ghost px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-[#1D4ED8]" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11L11 5M6 5h5v5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>在 Antigravity IDE 打开</span>
+              </button>
+              <button class="btn-sapphire px-3 py-1.5 rounded-lg font-medium">调用 02-七栏导演 续写 / 返修</button>
+            </div>
+          </div>
+
+          <!-- Interactive 30.0s Shot Timeline Strip -->
+          <div class="surface-sheet rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-[#0B1730]">30.0s 镜头节拍时间轴（点击切换逐镜观察）</span>
+              <span class="mono text-[#5B7296]">12 SHOTS · 00:00.0 — 00:30.0</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2.5">
+              ${SHOTS.map(s => `
+                <button data-shot="${s.id}" class="text-left p-2.5 rounded-xl transition cursor-pointer ${
+                  s.id === activeShot
+                    ? 'grad-pill-active'
+                    : 'surface-recessed hover:bg-white/80'
+                }">
+                  <div class="flex items-center justify-between mono">
+                    <span class="font-semibold ${s.id === activeShot ? 'text-[#1D4ED8]' : 'text-[#0B1730]'}">S${s.id}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white/90 border border-[#2563EB]/10 text-[#334B73]">${s.size}</span>
+                  </div>
+                  <div class="mono text-[#5B7296] mt-1">${s.range}</div>
+                  <div class="mt-1.5 h-1 rounded-full bg-[#D9E6F7] overflow-hidden">
+                    <div class="h-full ${s.id === activeShot ? 'grad-beam' : 'bg-[#9BB6DE]'}" style="width:74%"></div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Editorial 7-Column Structured Sheet -->
+          <div class="surface-sheet rounded-2xl p-5 space-y-4">
+            <div class="grid grid-cols-3 gap-3 pb-4 border-b border-[#2563EB]/10">
+              <div class="surface-recessed rounded-xl p-3">
+                <div class="mono text-[#5B7296]">【场景】V4.6 槽位</div>
+                <div class="mono font-medium text-[#0B1730] mt-1">总裁办公室_夜景 = 【图1】</div>
+              </div>
+              <div class="surface-recessed rounded-xl p-3">
+                <div class="mono text-[#5B7296]">【人设】V4.6 槽位</div>
+                <div class="mono font-medium text-[#0B1730] mt-1">Ethan-西装 = 【IP1】 · Claire = 【IP2】</div>
+              </div>
+              <div class="surface-recessed rounded-xl p-3">
+                <div class="mono text-[#5B7296]">【道具】V4.6 槽位</div>
+                <div class="mono font-medium text-[#0B1730] mt-1">股权转让文件夹 = 【图3】</div>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-[#0B1730]">当前焦点镜 · Shot ${currentShot.id}（${currentShot.size} · ${currentShot.move} · ${currentShot.range}）</span>
+                <span class="mono px-2 py-0.5 rounded-full bg-gradient-to-r from-[#E0F2FE] to-[#DBEAFE] text-[#1D4ED8]">一次连续观察校验通过</span>
+              </div>
+              <div class="surface-recessed p-3.5 rounded-xl space-y-2 leading-relaxed">
+                <div class="text-[#0B1730]"><span class="text-[#5B7296] mr-2">画面与调度</span>${currentShot.focus}</div>
+                <div class="text-[#1D4ED8] mono"><span class="text-[#5B7296] mr-2 font-sans">冻结原声</span>"${currentShot.line}"</div>
+              </div>
+            </div>
+          </div>
+        `;
+        main.querySelectorAll('[data-shot]').forEach(b => { b.onclick = () => { activeShot = b.dataset.shot; renderCenter(); }; });
+      } else if (activeStage === 'qa') {
+        main.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="mono text-[#5B7296]">STAGE 04 · MANDATORY INDEPENDENT DIRECTOR QA (A05)</div>
+              <h1 class="text-base font-semibold text-[#0B1730] mt-0.5">独立导演质检与跨段首尾接戏对照</h1>
+            </div>
+            <span class="grad-pill-active px-3 py-1.5 rounded-lg mono text-[#1D4ED8] font-semibold">A05 评分 96 / 100 · 允许放行</span>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="surface-sheet rounded-2xl p-5 space-y-2">
+              <div class="mono text-[#5B7296]">上段末态 · EP01_S01 @ 30.0s</div>
+              <div class="font-semibold text-[#0B1730]">Claire 右手搭于文件夹边缘，朝向画右 30°，窗外冷蓝逆光</div>
+              <div class="text-[#5B7296]">实图锚点：胡桃木立柱位于画左 1/3 处</div>
+            </div>
+            <div class="surface-sheet rounded-2xl p-5 space-y-2 border-[#3B82F6]/35">
+              <div class="mono text-[#1D4ED8]">本段首态 · EP01_S02 @ 00.0s（无缝接戏）</div>
+              <div class="font-semibold text-[#0B1730]">承接 Claire 同一手位收回文件夹，Ethan 站位无跳轴</div>
+              <div class="text-[#1D4ED8]">R01–R07 连续性锁 · 0 跳位</div>
+            </div>
+          </div>
+        `;
+      } else {
+        main.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="mono text-[#5B7296]">STAGE 05 · HUMAN GATE 2 · DEFAULT API EXECUTION</div>
+              <h1 class="text-base font-semibold text-[#0B1730] mt-0.5">小冰自动化投产与防重台账</h1>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn-ghost px-3 py-1.5 rounded-lg">0 费用仅填草稿</button>
+              <button class="btn-sapphire px-3 py-1.5 rounded-lg font-medium">确认闸门 2 · 批量投产</button>
+            </div>
+          </div>
+          <div class="surface-sheet rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-[#0B1730]">默认第 1 顺位执行通道（Seedance 2.5 · 9:16 · 30s）</div>
+                <div class="mono text-[#1D4ED8] mt-0.5">https://aigc-api-tool.xiaoice.com/model-call/call</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#E0F2FE] to-[#DBEAFE] text-[#1D4ED8] font-medium">企业微信登录态已复用 · 3s 自动续填</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 pt-2 border-t border-[#2563EB]/10">
+              <div class="surface-recessed rounded-xl p-3"><div class="text-[#5B7296]">V4.6 JSON 编译</div><div class="mono font-semibold mt-1">batch_form.cjs · 0 错误</div></div>
+              <div class="surface-recessed rounded-xl p-3"><div class="text-[#5B7296]">本地防重台账</div><div class="mono font-semibold mt-1">提交台账.sqlite3 · 无重单</div></div>
+              <div class="surface-recessed rounded-xl p-3"><div class="text-[#5B7296]">云端成片轮询</div><div class="mono font-semibold mt-1">每 60s 跟进至可播放</div></div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderInspector() {
+      const pane = document.getElementById('right-inspector');
+      pane.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[#0B1730]">上下文检视器</span>
+            <span class="mono text-[#5B7296]">INSPECTOR</span>
+          </div>
+          <div class="surface-sheet rounded-xl p-3.5 space-y-2">
+            <div class="text-[#5B7296] font-medium">已激活短剧 Skills 与复盘锁</div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between"><span>02-七栏短剧导演</span><span class="mono text-[#1D4ED8]">ACTIVE</span></div>
+              <div class="flex items-center justify-between"><span>03-独立导演质检</span><span class="mono text-[#1D4ED8]">GATED</span></div>
+              <div class="flex items-center justify-between"><span>08-电影学排演库</span><span class="mono text-[#5B7296]">ON-DEMAND</span></div>
+              <div class="flex items-center justify-between"><span>R01–R24 复盘防线</span><span class="mono text-[#1D4ED8]">LOCKED</span></div>
+            </div>
+          </div>
+          <div class="surface-sheet rounded-xl p-3.5 space-y-2">
+            <div class="text-[#5B7296] font-medium">0-Token 硬检遥测</div>
+            <div class="grid grid-cols-2 gap-2 mono">
+              <div class="surface-recessed rounded-lg p-2"><div class="text-[#5B7296]">镜数</div><div class="font-semibold text-[#0B1730]">12 / ≥10</div></div>
+              <div class="surface-recessed rounded-lg p-2"><div class="text-[#5B7296]">词数</div><div class="font-semibold text-[#0B1730]">48 / ≤55</div></div>
+            </div>
+          </div>
+          <div class="surface-sheet rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[#5B7296] font-medium">Antigravity IDE 实时流</span>
+              <span class="w-2 h-2 rounded-full grad-beam"></span>
+            </div>
+            <div class="mono text-[#334B73] space-y-1">
+              <div>watch: EP01_S01.txt</div>
+              <div class="text-[#5B7296]">保存即毫秒级重检 · 零冲突</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() { renderPipeline(); renderTree(); renderCenter(); renderInspector(); }
+    document.getElementById('btn-primary-action').onclick = () => {
+      const idx = STAGES.findIndex(s => s.id === activeStage);
+      activeStage = STAGES[(idx + 1) % STAGES.length].id;
+      renderAll();
+    };
+    renderAll();
+  </script>
+</body>
+</html>

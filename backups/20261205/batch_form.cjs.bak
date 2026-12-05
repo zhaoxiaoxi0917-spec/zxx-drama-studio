@@ -1,0 +1,270 @@
+// Prepare official single-task JSON for an entire production handoff. No network.
+'use strict';
+
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const { isAbsolute, resolve } = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+function check(value, message) {
+  if (!value) throw new Error(message);
+}
+const sha = value => crypto.createHash('sha256').update(value).digest('hex');
+const textValue = value => typeof value === 'string' && value.trim().length > 0;
+const chipPattern = /【(IP|图)(\d+)】/g;
+const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function sectionOf(line) {
+  const section = line.match(/^\s*(?:#{1,6}\s*)?(?:【([^】]+)】|◆\s*([^：:｜|]+?)(?:\s*[：:｜|]|\s*$))/)?.slice(1).find(Boolean);
+  return section && !/^(?:IP|图|视频|音频)\d+$/.test(section) ? section : undefined;
+}
+
+function bindText(raw, bindings, anchors) {
+  const lines = raw.replace(/\r\n/g, '\n').split('\n');
+  let section = '';
+  const sections = lines.map(line => section = sectionOf(line) || section);
+  for (const binding of bindings) {
+    const { key, from, field, kind, english } = binding;
+    const token = '【' + from + '】';
+    const inField = (_, i) => sections[i] === field;
+    if (!lines.some((line, i) => inField(line, i) && line.includes(token))) {
+      const anchor = anchors?.[key] || binding.anchor || (kind === 'role' && english);
+      check(textValue(anchor) && !/[\r\n]/.test(anchor), key + ' 缺少栏内唯一定位原文');
+      const hits = lines.flatMap((line, i) => inField(line, i) ?
+        [...line.matchAll(new RegExp(escaped(anchor), 'g'))].map(m => [i, m.index + anchor.length]) : []);
+      check(hits.length === 1, key + ' 在' + field + '定位不唯一');
+      const [i, end] = hits[0];
+      const alreadyNamed = kind === 'role' && anchor.endsWith(english);
+      const addition = kind === 'role' ? (alreadyNamed ? ' = ' : ' ' + english + ' = ') : '';
+      lines[i] = lines[i].slice(0, end) + addition + token + lines[i].slice(end);
+    }
+    const anchor = anchors?.[key] || binding.anchor;
+    if (kind === 'role') {
+      const inLine = lines.flatMap((line,i) => inField(line,i) && line.includes(token) ? [i] : []);
+      if (inLine.length === 1) {
+        const i = inLine[0], line = lines[i], name = anchor || english;
+        const near = new RegExp(escaped(english) + '\\s*[=＝]?\\s*' + escaped(token));
+        if (!near.test(line) && (line.match(/【IP\d+】/g) || []).length === 1 &&
+            line.split(name).length === 2) {
+          const suffix = (name.endsWith(english) ? '' : ' ' + english) + ' = ' + token;
+          lines[i] = line.replace(token,'').replace(name,() => name + suffix);
+        }
+      }
+    }
+    if (anchor) {
+      const end = kind === 'role' ? (anchor.endsWith(english) ? '' : '\\s*' + escaped(english)) + '\\s*[=＝]?\\s*' : '\\s*';
+      const position = new RegExp(escaped(anchor) + end + escaped(token));
+      const matches = lines.filter(inField).flatMap(line => [...line.matchAll(new RegExp(escaped(anchor),'g'))]);
+      check(matches.length === 1 && lines.some((line,i) => inField(line,i) && position.test(line)),
+        key + ' 实物或造型定位与栏内标签不匹配');
+    }
+    if (kind === 'role') {
+      const name = new RegExp('(?:^|[^A-Za-z0-9])' + escaped(english) + '\\s*(?:[=＝]\\s*)?' + escaped(token));
+      check(lines.some((line,i) => inField(line,i) && name.test(line)), key + ' 人设栏缺少对应英文名及引用');
+    }
+  }
+  const slotMap = new Map(bindings.map(b => [b.from,b.slot]));
+  return lines.join('\n').replace(chipPattern, (_, type, n) => {
+    const slot = slotMap.get(type + n);
+    check(slot, '正文引用了本段以外的槽位 ' + type + n);
+    return '【' + slot + '】';
+  });
+}
+
+function legacyHandoff(manifest, root) {
+  check(textValue(root), '旧投产清单请同时给出剧目根目录');
+  const segments = {}, novel_id = manifest['剧目IP'];
+  for (const row of manifest['各段']) {
+    const label = row['集段'];
+    check(!Object.hasOwn(segments,label), '重复集段 ' + label);
+    const ip = [], images = [], locked = {};
+    let issue;
+    for (const asset of row['素材'] || []) {
+      const m = /^(IP|图)([1-9]\d*)$/.exec(asset['引用']);
+      const key = asset['键'] || asset['文件'];
+      if (!m || !key || !asset['文件'] || !asset['SHA256']) { issue = '旧清单素材缺槽位、文件或版本'; break; }
+      const slots = m[1] === 'IP' ? ip : images;
+      if (slots[+m[2]-1]) { issue = '旧清单素材槽位重复'; break; }
+      slots[+m[2]-1] = key;
+      locked[key] = {path:resolve(root,asset['文件']),sha256:asset['SHA256']};
+    }
+    if ([...ip,...images].includes(undefined)) issue = '旧清单槽位不连续';
+    const file = row['来源定稿'] || row['定稿'];
+    segments[label] = {ip,images,locked,issue,requiredAssets:Object.keys(locked),platformPrompt:row['正文'],platformPromptSha256:row['平台正文SHA256'],
+      source_file:file && resolve(root,file),sha256:row['定稿SHA256'],anchors:row.anchors,contexts:row.contexts,
+      confirmedBindings:row.confirmedBindings};
+  }
+  return {novel_id,segments,confirmedBindings:manifest.confirmedBindings,settings:{model:manifest['模型'],duration:manifest['时长秒'],
+    resolution:manifest['分辨率'],ratio:manifest['宽高比'],output_format:manifest['格式']}};
+}
+
+function compileBatch(handoff, library) {
+  check(textValue(handoff.novel_id) && handoff.novel_id === library.novel_id, '剧目 IP 不一致');
+  const t = library.template;
+  check(t?.WorkflowKey && t.Input?.wf?.model && t.Input.ratio && t.Input.resolution &&
+    t.Input.output_format && Number(t.Input.duration) > 0, '缺少视频页已核实的模型或规格');
+  for (const [key,wanted] of Object.entries(handoff.settings || {})) {
+    const selected = key === 'model' ? t.Input.wf.model : t.Input[key];
+    check(wanted != null && String(wanted).toLowerCase() === String(selected).toLowerCase(), '表单与批次规格不同 ' + key);
+  }
+  const rows = Object.entries(handoff.segments || {});
+  check(rows.length, '缺少集段');
+  const seen = new Set();
+  const parsed = rows.map(([key,row]) => {
+    const parts = /^(?:EP)?(\d+)-(?:S)?(\d+)$/i.exec(key);
+    check(parts && +parts[1] > 0 && +parts[2] > 0, '集段号无效 ' + key);
+    const id = [+parts[1],+parts[2]].join('-');
+    check(!seen.has(id), '集段号重复 ' + key);
+    seen.add(id);
+    return [key,row,+parts[1],+parts[2]];
+  });
+  const jobs = [], issues = [], files = new Map(), dimensions = new Map();
+  const range = library.limits?.imageAspect;
+  if (range) check(Array.isArray(range) && range.length === 2 && range.every(Number.isFinite) &&
+    range[0] > 0 && range[1] >= range[0], '图片宽高比范围无效');
+  function checkAspect(key, a, locked) {
+    if (!range) return;
+    let size = a.size;
+    const path = a.file || locked?.path;
+    if (!size && path) {
+      if (!dimensions.has(path)) {
+        const out = execFileSync('sips',['-g','pixelWidth','-g','pixelHeight',path],{encoding:'utf8'});
+        dimensions.set(path,[Number(out.match(/pixelWidth:\s*(\d+)/)?.[1]),Number(out.match(/pixelHeight:\s*(\d+)/)?.[1])]);
+      }
+      size = dimensions.get(path);
+    }
+    check(Array.isArray(size) && size.length === 2 && size.every(n => Number.isFinite(n) && n > 0), key + ' 缺已上传图片尺寸');
+    const ratio = size[0]/size[1];
+    check(ratio >= range[0] && ratio <= range[1], key + ' 宽高比 ' + ratio.toFixed(2) + ' 超出本页范围');
+  }
+  function checkFile(path, digest) {
+    check(isAbsolute(path), '需给出原图或定稿的绝对路径 ' + path);
+    if (!files.has(path)) files.set(path, sha(fs.readFileSync(path)));
+    check(files.get(path) === digest, '原文件与锁定版本不一致 ' + path);
+  }
+  for (const [segment, row, episode, part] of parsed) {
+    try {
+      check(!row.issue,row.issue);
+      const raw = row.platformPrompt ?? row.body;
+      check(textValue(raw), '缺完整定稿');
+      if (row.sha256 && row.source_file) checkFile(row.source_file, row.sha256);
+      if (row.platformPromptSha256) check(sha(raw) === row.platformPromptSha256, '投产全文版本改变');
+      const title = raw.split(/\r?\n/,1)[0].match(/第\s*(\d+)\s*集\s*第\s*(\d+)\s*段/);
+      if (title) check(+title[1] === episode && +title[2] === part, '段首标题与集段不符');
+      const body = title ? raw : '第' + episode + '集 第' + part + '段\n' + raw;
+      check(Array.isArray(row.ip) && Array.isArray(row.images), '需按批准顺序列出 ip 和 images');
+      const keys = [...row.ip,...row.images];
+      check(new Set(keys).size === keys.length, '同段素材键重复');
+      const required = row.requiredAssets ?? row.frozen_assets?.filter(key => !Object.hasOwn(row.lineage_only || {},key));
+      if (required !== undefined) {
+        check(Array.isArray(required) && required.every(textValue), '定稿应绑清单格式有误');
+        const missing = required.filter(k=>!keys.includes(k)), extra = keys.filter(k=>!required.includes(k));
+        check(!missing.length && !extra.length, '与定稿应绑清单不符，缺 ' + missing.join('、') + '，多 ' + extra.join('、'));
+      }
+      const identityIssues = [];
+      if (!required) identityIssues.push('缺本段定稿的应绑清单');
+      const assets = {...library.assets,...library.byEpisode?.[episode]};
+      const bindings = keys.map((key,i) => {
+        const a = assets[key];
+        check(a, '素材未登记 ' + key);
+        const isIp = i < row.ip.length;
+        const from = isIp ? 'IP' + (i+1) : '图' + (i-row.ip.length+1);
+        const field = a.field || {role:'人设',scene:'场景',prop:'道具'}[a.kind];
+        check(textValue(field), '缺素材用途 ' + key);
+        if (a.kind === 'role') check(isIp && textValue(a.english) && /[A-Za-z]/.test(a.english), '需核实角色英文名 ' + key);
+        const locked = row.locked?.[key] || handoff.assets?.[key];
+        if (typeof a.hasFace === 'boolean') check(a.hasFace === isIp, '整图人脸分类与槽位冲突 ' + key);
+        if (locked?.channel === '图片参考' || locked?.channel === 'IP（有人脸）') {
+          check(isIp === (locked.channel === 'IP（有人脸）'), '批准素材通道与槽位冲突 ' + key);
+        }
+        if (locked?.sha256 && locked.path) checkFile(locked.path, locked.sha256);
+        if (locked?.sha256) check(locked.sha256 === a.sha256, '素材目录版本不同 ' + key);
+        const ref = row.confirmedBindings?.[key] ?? handoff.confirmedBindings?.[key] ?? locked?.confirmedBinding;
+        // Use the independently identified source; a UI catalogue can be internally consistent and still pick the wrong variant.
+        if (ref?.novel_id && ref.novel_id !== handoff.novel_id) throw new Error(key + ' 来源对应其他剧目');
+        if (ref && ref.kind !== a.kind) throw new Error(key + ' 与已核实图的用途不同');
+        const standardField = {role:'人设',scene:'场景',prop:'道具'}[a.kind];
+        if (standardField && body.includes('【' + standardField + '】') && standardField !== field) {
+          throw new Error(key + ' 绑定栏目与' + standardField + '用途不同');
+        }
+        if (ref?.english && ref.english !== a.english) throw new Error(key + ' 对应英文角色名不一致');
+        if (ref && ref.field && field !== ref.field) throw new Error(key + ' 与定稿用途栏目不同');
+        if (ref && isIp && !a.file) {
+          check(ref.assetId && ref.assetId === a.value?.seedance2_asset_id &&
+            (!ref.libraryId || ref.libraryId === a.value?._id), key + ' 与已核角色或造型标识不同');
+        } else if (ref && !isIp) {
+          check(ref.url && ref.url === a.value && /^[a-f0-9]{64}$/i.test(ref.sha256 || '') &&
+            ref.sha256 === a.sha256, key + ' 平台图片与已核原图指纹或上传回执不同');
+        } else if (ref && a.file) {
+          check(ref.sha256 && ref.sha256 === a.sha256, key + ' 带脸原图版本不同');
+        }
+        if (!(ref || (a.file && locked?.sha256 === a.sha256))) identityIssues.push(key + ' 待核原图与平台对象');
+        if (a.file || !isIp) checkAspect(key,a,locked);
+        if (a.file) {
+          check(isIp && !a.value && textValue(a.sha256), '本地带脸参考须给出文件摘要 ' + key);
+          checkFile(a.file,a.sha256);
+        } else if (isIp) {
+          check(a.value?.novel_id === handoff.novel_id && textValue(a.value._id) &&
+            textValue(a.value.seedance2_asset_id), '库内 IP 版本或标识无效 ' + key);
+        } else {
+          check(typeof a.value === 'string' && /^https?:\/\//.test(a.value), '缺少平台图片引用 ' + key);
+        }
+        return {key,kind:a.kind,field,english:a.english,anchor:a.anchor || (locked?.name && body.includes('《' + locked.name + '》') ? '《' + locked.name + '》' : undefined),
+          from,slot:from,
+          mapId:isIp ? a.value?.seedance2_asset_id : a.value, value:a.value, file:a.file, sha256:a.sha256};
+      });
+      const remote = bindings.filter(b => b.from.startsWith('IP') && !b.file);
+      const uploads = bindings.filter(b => b.file);
+      [...remote,...uploads].forEach((b,i) => b.slot = 'IP' + (i+1));
+      const images = bindings.filter(b => b.from.startsWith('图')).map(b => b.value);
+      const ids = bindings.map(b => b.mapId || b.file);
+      check(new Set(ids).size === ids.length, '不同素材指向同一平台资源，请核对造型或版本');
+      const prompt = bindText(body,bindings,row.anchors);
+      const sourceField = b => row.anchors?.[b.key] || b.anchor;
+      for (const b of bindings) {
+        if (b.kind === 'role') {
+          if (bindings.filter(other=>other.kind === 'role' && other.english === b.english).length > 1 &&
+              !sourceField(b) && !row.contexts?.[b.key]) identityIssues.push(b.key + ' 同一英文名需要区分造型原文');
+        } else if (!sourceField(b) && !row.contexts?.[b.key]) identityIssues.push(b.key + ' 缺实物或视角的原文定位');
+      }
+      // For roles sharing an English name the original costume cue can follow the chip.
+      for (const [key,pattern] of Object.entries(row.contexts || {})) {
+        const b = bindings.find(item=>item.key === key);
+        check(b && textValue(pattern) && pattern.split('{@}').length === 2 &&
+          !/[\r\n]/.test(pattern) && pattern.replace('{@}','').trim(), '造型或视角的原文定位无效 ' + key);
+        const phrase = pattern.replace('{@}','【' + b.slot + '】');
+        let active = '';
+        const hits = prompt.split('\n').filter(line=>{
+          active = sectionOf(line) || active;
+          return active === b.field && line.includes(phrase);
+        });
+        check(hits.length === 1 && hits[0].split(phrase).length === 2, key + ' 造型或实物与标签原文不符');
+      }
+      const ref = row.references || {};
+      check(Object.keys(ref).every(k => ['video','audios','video_has_face'].includes(k)), '无法映射本段参考媒体');
+      const wf = {model:t.Input.wf.model, ipList:remote.map(b=>b.value), images, prompt};
+      if (ref.video) wf.video = ref.video;
+      if (ref.audios) wf.audios = ref.audios;
+      const input = {wf, ratio:t.Input.ratio, resolution:t.Input.resolution,
+        duration:t.Input.duration, output_format:t.Input.output_format, video_has_face:ref.video_has_face ?? false};
+      jobs.push({segment,novel_id:handoff.novel_id,episode,part,sourceSha256:sha(raw),promptSha256:sha(prompt),bindingCheck:{issues:identityIssues},
+        payload:{WorkflowKey:t.WorkflowKey, Input:input},
+        bindings:bindings.map(({value,anchor,...b})=>b)});
+    } catch (error) { issues.push({segment,reason:error.message}); }
+  }
+  return {novel_id:handoff.novel_id,jobs,issues};
+}
+
+module.exports = {compileBatch,legacyHandoff};
+if (require.main === module) {
+  try {
+    const [handoff,library,root] = process.argv.slice(2);
+    check(handoff && library, 'node batch_form.cjs 定稿投产数据.json 现场素材目录.json');
+    const read = path => JSON.parse(fs.readFileSync(path,'utf8'));
+    const source = read(handoff);
+    const batch = compileBatch(source['各段'] ? legacyHandoff(source,root) : source, read(library));
+    process.stdout.write(JSON.stringify(batch) + '\n');
+    if (batch.issues.length) process.stderr.write('待处理 ' + JSON.stringify(batch.issues) + '\n');
+    if (!batch.jobs.length) process.exitCode = 1;
+  } catch (error) { console.error(error.message); process.exitCode = 1; }
+}

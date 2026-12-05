@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>ZXX Drama Studio Bridge</title>
+  <style>
+    body { width: 320px; margin: 0; padding: 14px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: linear-gradient(155deg, #f8fbff, #eaf2ff); color: #0f172a; }
+    h1 { font-size: 14px; margin: 0 0 6px; color: #1d4ed8; }
+    p { font-size: 11px; color: #475569; margin: 0 0 10px; line-height: 1.5; }
+    input { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; margin-bottom: 8px; }
+    button { width: 100%; padding: 8px 10px; border-radius: 9px; border: 0; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+    .primary { background: linear-gradient(135deg, #2563eb, #1e40af); color: #fff; }
+    .secondary { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; }
+    #status { font-size: 11px; color: #0f766e; margin-top: 6px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>ZX Studio · 浏览器会话桥接</h1>
+  <p>直接复用您当前已登录的 Chrome 页面（小冰 / Higgsfield / Liblib / 飞书），无需重新登录。</p>
+  <input id="studioUrl" value="http://127.0.0.1:8765" placeholder="http://zxxdrama.local:8765" />
+  <button id="btnSync" class="primary">1. 同步当前已登录标签页到 ZX Studio</button>
+  <button id="btnFill" class="secondary">2. 拉取工作台待填提示词并填入当前页</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+{
+  "source": "https://xiaobing.feishu.cn/docx/OquDdDHMRou3WExpqJFcpruPnMh",
+  "ip": "feishu_in_the_frame_20261127162007_e73961",
+  "ep01_cast": [
+    {
+      "name": "Nora Vale-粉丁香水晶挂脖薄纱礼服",
+      "eps": [
+        1
+      ],
+      "handcrafted": true,
+      "fallback": null,
+      "flag": "标黄：脸变了"
+    },
+    {
+      "name": "Nora Vale-白背心浅蓝牛仔裤",
+      "eps": [
+        1
+      ],
+      "handcrafted": false,
+      "fallback": null,
+      "flag": "P0缺图：手搓与机跑均无图"
+    },
+    {
+      "name": "Nora Vale-破旧灰灰束身锈棕衣裙",
+      "eps": [
+        1
+      ],
+      "handcrafted": true,
+      "fallback": null,
+      "flag": "OK"
+    },
+    {
+      "name": "Anonymous Masked Host-黑色连帽匿名播报装",
+      "eps": [
+        1,
+        4,
+        9
+      ],
+      "handcrafted": false,
+      "fallback": "机跑有图",
+      "flag": "标黄：改面具"
+    },
+    {
+      "name": "Young Woman in Dissolve-蓝灰夹克象牙衬灰裙",
+      "eps": [
+        1
+      ],
+      "handcrafted": false,
+      "fallback": "机跑有图",
+      "flag": "使用机跑列"
+    },
+    {
+      "name": "Martin Cole-炭灰商务西服墨镜",
+      "eps": [
+        1
+      ],
+      "handcrafted": true,
+      "fallback": null,
+      "flag": "OK"
+    },
+    {
+      "name": "Burbank Casting Assistant-商务休闲装",
+      "eps": [
+        1
+      ],
+      "handcrafted": true,
+      "fallback": null,
+      "flag": "OK"
+    },
+    {
+      "name": "Adult Male Scene Partner-炭灰外衬深蓝长裤",
+      "eps": [
+        1
+      ],
+      "handcrafted": false,
+      "fallback": "机跑有图",
+      "flag": "使用机跑列"
+    },
+    {
+      "name": "Adult Female Scene Partner-蓝灰西装象牙针织",
+      "eps": [
+        1
+      ],
+      "handcrafted": false,
+      "fallback": "机跑有图",
+      "flag": "使用机跑列"
+    }
+  ],
+  "ep01_09_gaps": [
+    "EP01: Nora Vale-白背心浅蓝牛仔裤（双列无图）",
+    "EP01: Nora Vale-粉丁香水晶挂脖薄纱礼服（标黄：脸变了）",
+    "EP01/04/09: Anonymous Masked Host（手搓无图、标黄改面具，暂用机跑）",
+    "EP01: Awards Ceremony Audience / Audition Girl / Audition Soldier / Imagined Crying Girl（双列无图）",
+    "EP05: Peter Knox（双列无图）、Sadie（全表未见）",
+    "EP05-09: Nora 银针绣白宫廷长裙 / 酒红睡衣套装 / 香槟金拖尾礼服（缺图）"
+  ]
+}

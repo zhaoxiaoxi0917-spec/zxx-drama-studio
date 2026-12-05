@@ -1,0 +1,59 @@
+{
+  "source": "https://xiaobing.feishu.cn/docx/RPbudOrTnoVFFQxbCuAcDJywnbe",
+  "ip": "feishu_in_the_frame_20261127162007_e73961",
+  "rule": "有手搓图只用手搓列；EP01-09共36行全部手搓有图",
+  "ep01_scenes": [
+    {
+      "file_name": "scene-f063f06cedb61078c368",
+      "name": "洛杉矶电影颁奖礼会场夜间",
+      "location_type": "INT",
+      "eps": [
+        1
+      ],
+      "status": "手搓有图"
+    },
+    {
+      "file_name": "scene-59ea070d9f78c0bdbc15",
+      "name": "匿名账号拍摄房间夜间",
+      "location_type": "INT",
+      "eps": [
+        1,
+        4,
+        9
+      ],
+      "status": "手搓有图"
+    },
+    {
+      "file_name": "scene-9ae13f7847351a13af77",
+      "name": "伯班克选角工作室试镜室白天",
+      "location_type": "INT",
+      "eps": [
+        1
+      ],
+      "status": "手搓有图"
+    },
+    {
+      "file_name": "scene-29851d841b0940212515",
+      "name": "奇幻城堡外战场白天城楼燃烧战场残破",
+      "location_type": "EXT",
+      "eps": [
+        1
+      ],
+      "status": "手搓有图"
+    }
+  ],
+  "ep02_09_total_rows": 32,
+  "ep02_09_all_handcrafted": true,
+  "notes": [
+    {
+      "ep": 2,
+      "name": "护肤品广告摄影棚白天",
+      "note": "备注：背景蓝幕去…"
+    },
+    {
+      "ep": 5,
+      "name": "奇幻世界湖泊山水边界白天",
+      "note": "备注：太中国"
+    }
+  ]
+}

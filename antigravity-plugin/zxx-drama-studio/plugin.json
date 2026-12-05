@@ -1,0 +1,17 @@
+{
+  "name": "zxx-drama-studio",
+  "displayName": "ZXX Drama Studio · AI短剧全流程导演工作台",
+  "version": "2.1.0",
+  "description": "ZXX Drama Studio (zxxdrama) 官方 Antigravity 插件：通过 stdio MCP 与 Skill 双向打通 Gemini 4 提示词生成、A05 独立复查、小冰/Higgsfield/Liblib 托管执行与跨平台自动化 Skill。",
+  "author": "ZXX Drama Studio",
+  "keywords": [
+    "ai-drama",
+    "short-drama",
+    "seedance",
+    "higgsfield",
+    "liblib",
+    "mcp",
+    "zxxdrama"
+  ],
+  "homepage": "http://zxxdrama.local:8765"
+}

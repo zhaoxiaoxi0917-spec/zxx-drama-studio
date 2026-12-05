@@ -1,0 +1,68 @@
+{
+  "novel_id": "feishu_in_the_frame_20261127162007_e73961",
+  "template": {
+    "WorkflowKey": "DRYRUN_SEEDANCE_25_WORKFLOW_KEY",
+    "Input": {
+      "wf": {
+        "model": "seedance-2.5"
+      },
+      "duration": 30,
+      "ratio": "9:16",
+      "resolution": "480p",
+      "output_format": "mp4"
+    }
+  },
+  "assets": {
+    "nora_award": {
+      "kind": "role",
+      "english": "Nora Vale",
+      "value": {
+        "novel_id": "feishu_in_the_frame_20261127162007_e73961",
+        "_id": "DRYRUN_IP_NORA_AWARD",
+        "seedance2_asset_id": "DRYRUN_ASSET_NORA_AWARD"
+      }
+    },
+    "masked_host": {
+      "kind": "role",
+      "english": "Anonymous Masked Host",
+      "value": {
+        "novel_id": "feishu_in_the_frame_20261127162007_e73961",
+        "_id": "DRYRUN_IP_MASKED_HOST",
+        "seedance2_asset_id": "DRYRUN_ASSET_MASKED_HOST"
+      }
+    },
+    "young_nora": {
+      "kind": "role",
+      "english": "Young Woman in Dissolve",
+      "value": {
+        "novel_id": "feishu_in_the_frame_20261127162007_e73961",
+        "_id": "DRYRUN_IP_YOUNG_NORA",
+        "seedance2_asset_id": "DRYRUN_ASSET_YOUNG_NORA"
+      }
+    },
+    "scene_award": {
+      "kind": "scene",
+      "value": "https://dryrun.invalid/scene-f063f06cedb61078c368.png"
+    },
+    "scene_darkroom": {
+      "kind": "scene",
+      "value": "https://dryrun.invalid/scene-59ea070d9f78c0bdbc15.png"
+    },
+    "scene_audition": {
+      "kind": "scene",
+      "value": "https://dryrun.invalid/scene-9ae13f7847351a13af77.png"
+    },
+    "prop_mask": {
+      "kind": "prop",
+      "value": "https://dryrun.invalid/prop_01_white_mask.png"
+    },
+    "prop_laptop_100k": {
+      "kind": "prop",
+      "value": "https://dryrun.invalid/prop_02_laptop_100k.png"
+    },
+    "prop_laptop_acc1": {
+      "kind": "prop",
+      "value": "https://dryrun.invalid/prop_05_laptop_acc1.png"
+    }
+  }
+}

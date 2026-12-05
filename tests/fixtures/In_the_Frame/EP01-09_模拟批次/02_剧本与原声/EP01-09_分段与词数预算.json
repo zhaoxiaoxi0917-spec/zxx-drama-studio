@@ -1,0 +1,397 @@
+{
+  "source_script": "/Users/zhaoxiaoxi/Desktop/AI短剧制作/分镜提示词/In_the_Frame/In_the_Frame_原剧本.md",
+  "rule": "每段（30秒）英文原声词数预算 ≤ 55 词，建议分段数 = ceil(总英文词数 / 55)",
+  "episodes": [
+    {
+      "episode": "EP01",
+      "title_zh": "第一条是真的",
+      "title_en": "The First One Is True",
+      "scenes": [
+        {
+          "scene_id": "1.1",
+          "heading": "内 - 洛杉矶电影颁奖礼会场 - 夜",
+          "dialogue_lines": 3,
+          "english_words": 23
+        },
+        {
+          "scene_id": "1.2",
+          "heading": "内 - 匿名账号拍摄房间 - 夜",
+          "dialogue_lines": 2,
+          "english_words": 11
+        },
+        {
+          "scene_id": "1.3",
+          "heading": "内 - 洛杉矶都会区·伯班克选角工作室试镜室 - 日",
+          "dialogue_lines": 14,
+          "english_words": 98
+        },
+        {
+          "scene_id": "1.4",
+          "heading": "内 - 伯班克选角工作室试镜区 - 日",
+          "dialogue_lines": 5,
+          "english_words": 40
+        },
+        {
+          "scene_id": "1.5",
+          "heading": "外 - 奇幻城堡外的战场（试镜成像） - 日",
+          "dialogue_lines": 7,
+          "english_words": 48
+        },
+        {
+          "scene_id": "1.6",
+          "heading": "内 - 伯班克选角工作室试镜室 - 日",
+          "dialogue_lines": 8,
+          "english_words": 45
+        }
+      ],
+      "total_dialogue_lines": 39,
+      "total_english_words": 265,
+      "recommended_segments": 5
+    },
+    {
+      "episode": "EP02",
+      "title_zh": "等在门外",
+      "title_en": "Outside the Door",
+      "scenes": [
+        {
+          "scene_id": "2.1",
+          "heading": "内 - 伯班克选角工作室走廊 - 日",
+          "dialogue_lines": 28,
+          "english_words": 207
+        },
+        {
+          "scene_id": "2.2",
+          "heading": "内 - Nora与Tess的合租公寓 - 夜",
+          "dialogue_lines": 5,
+          "english_words": 13
+        },
+        {
+          "scene_id": "2.3",
+          "heading": "内 - 不同选角工作室走廊与合租公寓 - 日",
+          "dialogue_lines": 7,
+          "english_words": 73
+        },
+        {
+          "scene_id": "2.4",
+          "heading": "内 - 护肤品广告摄影棚 - 日",
+          "dialogue_lines": 10,
+          "english_words": 55
+        }
+      ],
+      "total_dialogue_lines": 50,
+      "total_english_words": 348,
+      "recommended_segments": 7
+    },
+    {
+      "episode": "EP03",
+      "title_zh": "十秒钟",
+      "title_en": "Ten Seconds",
+      "scenes": [
+        {
+          "scene_id": "3.1",
+          "heading": "内 - Nora与Tess的合租公寓客厅 - 夜",
+          "dialogue_lines": 33,
+          "english_words": 223
+        },
+        {
+          "scene_id": "3.2",
+          "heading": "内 - 《The Last Dawn》女主演化妆间 - 日",
+          "dialogue_lines": 3,
+          "english_words": 40
+        },
+        {
+          "scene_id": "3.3",
+          "heading": "外 - 《The Last Dawn》雪景片场 - 日",
+          "dialogue_lines": 16,
+          "english_words": 64
+        }
+      ],
+      "total_dialogue_lines": 52,
+      "total_english_words": 327,
+      "recommended_segments": 6
+    },
+    {
+      "episode": "EP04",
+      "title_zh": "我没有视频",
+      "title_en": "I Don't Have It",
+      "scenes": [
+        {
+          "scene_id": "4.1",
+          "heading": "外 - 《The Last Dawn》雪景片场 - 日",
+          "dialogue_lines": 10,
+          "english_words": 60
+        },
+        {
+          "scene_id": "4.2",
+          "heading": "内 - 摄影棚后台走廊（往昔） - 日",
+          "dialogue_lines": 5,
+          "english_words": 29
+        },
+        {
+          "scene_id": "4.3",
+          "heading": "外 - 旧奇幻项目城堡布景（往昔） - 日",
+          "dialogue_lines": 8,
+          "english_words": 67
+        },
+        {
+          "scene_id": "4.4",
+          "heading": "外 - 《The Last Dawn》雪景片场 - 日",
+          "dialogue_lines": 1,
+          "english_words": 11
+        },
+        {
+          "scene_id": "4.5",
+          "heading": "外 - 旧项目杀青合照区（往昔） - 日",
+          "dialogue_lines": 3,
+          "english_words": 23
+        },
+        {
+          "scene_id": "4.6",
+          "heading": "外 - 《The Last Dawn》雪景片场 - 日",
+          "dialogue_lines": 7,
+          "english_words": 61
+        },
+        {
+          "scene_id": "4.7",
+          "heading": "内 - 《The Last Dawn》女主演化妆间（预告） - 日",
+          "dialogue_lines": 11,
+          "english_words": 87
+        },
+        {
+          "scene_id": "4.8",
+          "heading": "内 - 匿名账号拍摄房间（预告） - 夜",
+          "dialogue_lines": 1,
+          "english_words": 9
+        },
+        {
+          "scene_id": "4.9",
+          "heading": "内 - 《The Last Dawn》绿幕特技棚（预告） - 日",
+          "dialogue_lines": 6,
+          "english_words": 20
+        }
+      ],
+      "total_dialogue_lines": 52,
+      "total_english_words": 367,
+      "recommended_segments": 7
+    },
+    {
+      "episode": "EP05",
+      "title_zh": "白昼与黑夜",
+      "title_en": "Day and Night",
+      "scenes": [
+        {
+          "scene_id": "5.1",
+          "heading": "内 - 《The Last Dawn》绿幕特技棚 - 日",
+          "dialogue_lines": 0,
+          "english_words": 0
+        },
+        {
+          "scene_id": "5.2",
+          "heading": "外 - 奇幻世界的湖泊与王城（戏中戏） - 日",
+          "dialogue_lines": 8,
+          "english_words": 85
+        },
+        {
+          "scene_id": "5.3",
+          "heading": "内 - 《The Last Dawn》绿幕特技棚 - 日",
+          "dialogue_lines": 5,
+          "english_words": 23
+        },
+        {
+          "scene_id": "5.4",
+          "heading": "内 - 《The Last Dawn》绿幕棚监视器区 - 日",
+          "dialogue_lines": 6,
+          "english_words": 43
+        },
+        {
+          "scene_id": "5.5",
+          "heading": "内 - Crest项目会议室（回溯） - 日",
+          "dialogue_lines": 15,
+          "english_words": 112
+        }
+      ],
+      "total_dialogue_lines": 34,
+      "total_english_words": 263,
+      "recommended_segments": 5
+    },
+    {
+      "episode": "EP06",
+      "title_zh": "太用力",
+      "title_en": "Trying Too Hard",
+      "scenes": [
+        {
+          "scene_id": "6.1",
+          "heading": "内 - 《The Last Dawn》动作排练室 - 日",
+          "dialogue_lines": 6,
+          "english_words": 42
+        },
+        {
+          "scene_id": "6.2",
+          "heading": "内 - 《The Last Dawn》宫殿废墟布景 - 夜",
+          "dialogue_lines": 7,
+          "english_words": 47
+        },
+        {
+          "scene_id": "6.3",
+          "heading": "内 - 《The Last Dawn》宫殿废墟布景 - 夜",
+          "dialogue_lines": 4,
+          "english_words": 28
+        },
+        {
+          "scene_id": "6.4",
+          "heading": "内 - 《The Last Dawn》宫殿废墟布景 - 夜",
+          "dialogue_lines": 5,
+          "english_words": 34
+        },
+        {
+          "scene_id": "6.5",
+          "heading": "内 - 《The Last Dawn》宫殿废墟布景监视器区 - 夜",
+          "dialogue_lines": 10,
+          "english_words": 61
+        }
+      ],
+      "total_dialogue_lines": 32,
+      "total_english_words": 212,
+      "recommended_segments": 4
+    },
+    {
+      "episode": "EP07",
+      "title_zh": "抱我一下",
+      "title_en": "Hold Me",
+      "scenes": [
+        {
+          "scene_id": "7.1",
+          "heading": "外 - 《The Last Dawn》片场停车区 - 夜",
+          "dialogue_lines": 1,
+          "english_words": 5
+        },
+        {
+          "scene_id": "7.2",
+          "heading": "内 - Julian的拖挂休息车 - 夜",
+          "dialogue_lines": 13,
+          "english_words": 169
+        },
+        {
+          "scene_id": "7.3",
+          "heading": "外 - 《The Last Dawn》片场停车区 - 夜",
+          "dialogue_lines": 2,
+          "english_words": 16
+        },
+        {
+          "scene_id": "7.4",
+          "heading": "内 - 《The Last Dawn》熔岩封印布景 - 夜",
+          "dialogue_lines": 8,
+          "english_words": 50
+        },
+        {
+          "scene_id": "7.5",
+          "heading": "内 - 《The Last Dawn》熔岩封印布景 - 夜",
+          "dialogue_lines": 23,
+          "english_words": 61
+        }
+      ],
+      "total_dialogue_lines": 47,
+      "total_english_words": 301,
+      "recommended_segments": 6
+    },
+    {
+      "episode": "EP08",
+      "title_zh": "先放下剑的人",
+      "title_en": "The First to Lower the Sword",
+      "scenes": [
+        {
+          "scene_id": "8.1",
+          "heading": "内 - Nora的卧室 - 夜",
+          "dialogue_lines": 0,
+          "english_words": 0
+        },
+        {
+          "scene_id": "8.2",
+          "heading": "外 - 雪山断崖与云海（主观想象） - 夜",
+          "dialogue_lines": 7,
+          "english_words": 86
+        },
+        {
+          "scene_id": "8.3",
+          "heading": "内 - 《The Last Dawn》雪地红树摄影棚 - 日",
+          "dialogue_lines": 5,
+          "english_words": 44
+        },
+        {
+          "scene_id": "8.4",
+          "heading": "外 - 红树下的雪原（戏中戏） - 夜",
+          "dialogue_lines": 3,
+          "english_words": 42
+        },
+        {
+          "scene_id": "8.5",
+          "heading": "外 - 雪峰与云海（Nora主观意象） - 夜",
+          "dialogue_lines": 1,
+          "english_words": 30
+        },
+        {
+          "scene_id": "8.6",
+          "heading": "内 - 《The Last Dawn》雪地红树摄影棚 - 日",
+          "dialogue_lines": 3,
+          "english_words": 30
+        }
+      ],
+      "total_dialogue_lines": 19,
+      "total_english_words": 232,
+      "recommended_segments": 5
+    },
+    {
+      "episode": "EP09",
+      "title_zh": "看见自己",
+      "title_en": "That's Me",
+      "scenes": [
+        {
+          "scene_id": "9.1",
+          "heading": "内 - 《The Last Dawn》雪地红树摄影棚 - 日",
+          "dialogue_lines": 7,
+          "english_words": 20
+        },
+        {
+          "scene_id": "9.2",
+          "heading": "内 - Celeste的住处（预告） - 夜",
+          "dialogue_lines": 0,
+          "english_words": 0
+        },
+        {
+          "scene_id": "9.3",
+          "heading": "内 - 匿名账号拍摄房间（预告） - 夜",
+          "dialogue_lines": 1,
+          "english_words": 16
+        },
+        {
+          "scene_id": "9.4",
+          "heading": "内 - Nora与Tess的合租公寓（预告） - 日",
+          "dialogue_lines": 11,
+          "english_words": 68
+        },
+        {
+          "scene_id": "9.5",
+          "heading": "内 - Nora与Tess的合租公寓客厅（预告） - 日",
+          "dialogue_lines": 2,
+          "english_words": 9
+        },
+        {
+          "scene_id": "9.6",
+          "heading": "内 - 行驶中的商务车（预告） - 傍晚",
+          "dialogue_lines": 6,
+          "english_words": 29
+        }
+      ],
+      "total_dialogue_lines": 27,
+      "total_english_words": 142,
+      "recommended_segments": 3
+    }
+  ],
+  "summary": {
+    "episode_count": 9,
+    "total_scenes": 49,
+    "total_dialogue_lines": 352,
+    "total_english_words": 2457,
+    "total_recommended_segments": 48
+  }
+}
