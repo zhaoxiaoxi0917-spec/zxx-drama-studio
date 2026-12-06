@@ -3,24 +3,201 @@
 @layer base {
   :root {
     color-scheme: light;
-    --zx-accent-start: #0A1E5E;
-    --zx-accent-mid: #1D4ED8;
-    --zx-accent-end: #38BDF8;
-    --zx-bg-tint: #EFF6FF;
+
+    /* 1. Brand Blue Scale (--zx-blue-*) */
+    --zx-blue-950: #06133B;
+    --zx-blue-900: #0A1E5E;
+    --zx-blue-800: #133496;
+    --zx-blue-700: #1749CF;
+    --zx-blue-600: #1D4ED8;
+    --zx-blue-500: #3B82F6;
+    --zx-blue-400: #38BDF8;
+    --zx-blue-200: #BAE6FD;
+    --zx-blue-100: #DBEAFE;
+    --zx-blue-50: #EFF6FF;
+
+    /* 2. Glacier & Porcelain White Scale (--zx-white-*) */
+    --zx-white-pure: #FFFFFF;
+    --zx-white-ice: #EDF5FF;
+    --zx-white-pearl: #F6FAFF;
+    --zx-white-frost: rgba(255, 255, 255, 0.90);
+    --zx-white-glass: rgba(255, 255, 255, 0.97);
+    --zx-white-recessed: rgba(244, 249, 255, 0.92);
+
+    /* Backward-compatible aliases mapped to canonical tokens */
+    --zx-accent-start: var(--zx-blue-900);
+    --zx-accent-mid: var(--zx-blue-600);
+    --zx-accent-end: var(--zx-blue-400);
+    --zx-bg-tint: var(--zx-white-ice);
+
+    /* 3. Dynamic Gradient Parameters */
     --zx-grad-angle: 135deg;
-    --zx-grad-alpha: 0.16;
+    --zx-grad-pct: 25%;
+    --zx-grad-soft-pct: 15%;
     --zx-glass-blur: 24px;
+
+    /* 4. Typography, Spacing, Radii, Shadows & Motion Tokens */
+    --zx-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --zx-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+    --zx-text-2xs: 0.625rem;
+    --zx-text-xs: 0.75rem;
+    --zx-text-sm: 0.875rem;
+    --zx-text-base: 1rem;
+    --zx-text-lg: 1.125rem;
+
+    --zx-space-1: 0.25rem;
+    --zx-space-2: 0.5rem;
+    --zx-space-3: 0.75rem;
+    --zx-space-4: 1rem;
+    --zx-space-5: 1.25rem;
+    --zx-space-6: 1.5rem;
+    --zx-space-8: 2rem;
+
+    --zx-radius-sm: 0.5rem;
+    --zx-radius-md: 0.75rem;
+    --zx-radius-lg: 1rem;
+    --zx-radius-xl: 1.25rem;
+    --zx-radius-2xl: 1.5rem;
+    --zx-radius-pill: 9999px;
+
+    --zx-duration-fast: 120ms;
+    --zx-duration-normal: 180ms;
+    --zx-duration-slow: 280ms;
+    --zx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --zx-text-main: #0F172A;
+    --zx-text-muted: #475569;
+
+    /* 5. Named Composite Gradients (--zx-gradient-*) */
+    --zx-gradient-accent: linear-gradient(
+      var(--zx-grad-angle),
+      var(--zx-blue-900) 0%,
+      var(--zx-blue-600) 54%,
+      var(--zx-blue-400) 100%
+    );
+
+    --zx-gradient-chrome: linear-gradient(
+      180deg,
+      var(--zx-white-frost) 0%,
+      color-mix(in srgb, var(--zx-white-ice) 78%, rgba(255, 255, 255, 0.86)) 100%
+    );
+
+    --zx-gradient-surface: linear-gradient(
+      165deg,
+      var(--zx-white-glass) 0%,
+      color-mix(in srgb, var(--zx-white-ice) 52%, var(--zx-white-pearl)) 100%
+    );
+
+    --zx-gradient-hero:
+      radial-gradient(
+        680px 280px at 96% 0%,
+        color-mix(in srgb, var(--zx-blue-400) var(--zx-grad-pct), transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        520px 240px at 4% 100%,
+        color-mix(in srgb, var(--zx-blue-600) var(--zx-grad-soft-pct), transparent),
+        transparent 70%
+      ),
+      linear-gradient(
+        var(--zx-grad-angle),
+        var(--zx-white-pure) 0%,
+        color-mix(in srgb, var(--zx-white-ice) 80%, var(--zx-white-pure)) 50%,
+        color-mix(in srgb, var(--zx-blue-400) var(--zx-grad-soft-pct), var(--zx-white-pure)) 100%
+      );
+
+    --zx-gradient-canvas:
+      radial-gradient(
+        1180px 620px at 8% -8%,
+        color-mix(in srgb, var(--zx-blue-400) var(--zx-grad-pct), transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        1020px 580px at 94% 2%,
+        color-mix(in srgb, var(--zx-blue-600) var(--zx-grad-soft-pct), transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        920px 540px at 50% 106%,
+        color-mix(in srgb, var(--zx-blue-400) var(--zx-grad-pct), transparent),
+        transparent 66%
+      ),
+      linear-gradient(
+        var(--zx-grad-angle),
+        var(--zx-white-pure) 0%,
+        var(--zx-white-ice) 52%,
+        color-mix(in srgb, var(--zx-blue-400) var(--zx-grad-soft-pct), var(--zx-white-pearl)) 100%
+      );
+
+    --zx-shadow-contact: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --zx-shadow-panel:
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 18px 40px -18px color-mix(in srgb, var(--zx-blue-600) 18%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --zx-shadow-card: 0 4px 14px -5px color-mix(in srgb, var(--zx-blue-600) 12%, transparent);
+    --zx-shadow-accent:
+      0 8px 20px -6px color-mix(in srgb, var(--zx-blue-600) 48%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    --zx-shadow-accent-hover:
+      0 10px 24px -6px color-mix(in srgb, var(--zx-blue-600) 58%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  }
+
+  :root[data-zx-mode="dark"] {
+    color-scheme: dark;
+    --zx-text-main: #F1F5F9;
+    --zx-text-muted: #94A3B8;
+    --zx-white-frost: rgba(11, 19, 38, 0.90);
+    --zx-white-glass: rgba(15, 23, 42, 0.92);
+    --zx-white-pearl: rgba(15, 23, 42, 0.88);
+
+    --zx-gradient-chrome: linear-gradient(
+      180deg,
+      rgba(11, 19, 38, 0.92) 0%,
+      color-mix(in srgb, var(--zx-white-ice) 80%, rgba(15, 23, 42, 0.88)) 100%
+    );
+
+    --zx-gradient-surface: linear-gradient(
+      165deg,
+      rgba(15, 23, 42, 0.93) 0%,
+      color-mix(in srgb, var(--zx-white-ice) 68%, rgba(15, 23, 42, 0.90)) 100%
+    );
+
+    --zx-gradient-hero: linear-gradient(
+      var(--zx-grad-angle),
+      color-mix(in srgb, var(--zx-blue-900) 48%, #0F172A) 0%,
+      color-mix(in srgb, var(--zx-blue-600) 28%, #0F172A) 55%,
+      color-mix(in srgb, var(--zx-blue-400) 22%, #0F172A) 100%
+    );
+
+    --zx-gradient-canvas:
+      radial-gradient(
+        1120px 600px at 10% -6%,
+        color-mix(in srgb, var(--zx-blue-600) var(--zx-grad-pct), transparent),
+        transparent 64%
+      ),
+      radial-gradient(
+        980px 540px at 92% 4%,
+        color-mix(in srgb, var(--zx-blue-400) var(--zx-grad-soft-pct), transparent),
+        transparent 62%
+      ),
+      linear-gradient(
+        var(--zx-grad-angle),
+        #070D1D 0%,
+        var(--zx-white-ice) 55%,
+        #0B1630 100%
+      );
+
+    --zx-shadow-panel: 0 18px 42px -18px rgba(2, 6, 23, 0.72);
   }
 
   body {
     margin: 0;
-    background:
-      radial-gradient(1040px 580px at 6% -6%, color-mix(in srgb, var(--zx-accent-end) 24%, transparent), transparent 62%),
-      radial-gradient(960px 560px at 94% 4%, color-mix(in srgb, var(--zx-accent-mid) 18%, transparent), transparent 60%),
-      radial-gradient(820px 520px at 50% 108%, color-mix(in srgb, var(--zx-accent-end) 22%, transparent), transparent 66%),
-      linear-gradient(var(--zx-grad-angle), #ffffff 0%, var(--zx-bg-tint) 52%, color-mix(in srgb, var(--zx-accent-end) 11%, #f8fbff) 100%);
-    color: #0f172a;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--zx-gradient-canvas);
+    background-attachment: fixed;
+    color: var(--zx-text-main);
+    font-family: var(--zx-font-sans);
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
   }
@@ -37,108 +214,176 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--zx-accent-mid) 28%, transparent);
+    background: color-mix(in srgb, var(--zx-blue-600) 28%, transparent);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--zx-accent-mid) 52%, transparent);
+    background: color-mix(in srgb, var(--zx-blue-600) 52%, transparent);
   }
 }
 
-/* Layer 0: Frosted ZX Blue-White Ceramic Chrome */
+/* Layer 0: Glacier Crystal Glass Chrome (--zx-gradient-chrome) */
 .surface-chrome {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    color-mix(in srgb, var(--zx-bg-tint) 82%, rgba(255, 255, 255, 0.82)) 100%
-  );
-  backdrop-filter: blur(var(--zx-glass-blur)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--zx-glass-blur)) saturate(165%);
-  border-color: color-mix(in srgb, var(--zx-accent-mid) 14%, rgba(15, 23, 42, 0.06));
+  background: var(--zx-gradient-chrome);
+  backdrop-filter: blur(var(--zx-glass-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--zx-glass-blur)) saturate(175%);
+  border-color: color-mix(in srgb, var(--zx-blue-600) 16%, rgba(15, 23, 42, 0.06));
 }
 
-/* Layer 2: Elevated Porcelain Sheet with subtle blue-white gradient sheen */
+:root[data-zx-mode="dark"] .surface-chrome {
+  border-color: color-mix(in srgb, var(--zx-blue-400) 24%, rgba(255, 255, 255, 0.08));
+}
+
+/* Layer 2: Elevated Porcelain Sheet (--zx-gradient-surface) */
 .studio-panel {
-  background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    color-mix(in srgb, var(--zx-bg-tint) 42%, #ffffff) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--zx-accent-mid) 15%, rgba(15, 23, 42, 0.05));
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 16px 36px -16px color-mix(in srgb, var(--zx-accent-mid) 18%, transparent);
+  background: var(--zx-gradient-surface);
+  border: 1px solid color-mix(in srgb, var(--zx-blue-600) 16%, rgba(15, 23, 42, 0.05));
+  border-radius: var(--zx-radius-lg);
+  box-shadow: var(--zx-shadow-panel);
+  transition: border-color var(--zx-duration-normal) var(--zx-ease-out);
+}
+
+:root[data-zx-mode="dark"] .studio-panel {
+  border-color: color-mix(in srgb, var(--zx-blue-400) 22%, rgba(255, 255, 255, 0.08));
 }
 
 .studio-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 251, 255, 0.88) 100%);
-  border: 1px solid color-mix(in srgb, var(--zx-accent-mid) 12%, rgba(15, 23, 42, 0.06));
-  box-shadow: 0 3px 12px -4px color-mix(in srgb, var(--zx-accent-mid) 10%, transparent);
+  background: linear-gradient(
+    180deg,
+    var(--zx-white-glass) 0%,
+    color-mix(in srgb, var(--zx-white-ice) 40%, var(--zx-white-pure)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--zx-blue-600) 13%, rgba(15, 23, 42, 0.06));
+  box-shadow: var(--zx-shadow-card);
+  transition: border-color var(--zx-duration-fast) var(--zx-ease-out), transform var(--zx-duration-fast) var(--zx-ease-out);
+}
+
+:root[data-zx-mode="dark"] .studio-card {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.88) 100%);
+  border-color: color-mix(in srgb, var(--zx-blue-400) 20%, rgba(255, 255, 255, 0.08));
 }
 
 .surface-recessed {
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--zx-bg-tint) 82%, #ffffff) 0%,
-    rgba(255, 255, 255, 0.86) 100%
+    color-mix(in srgb, var(--zx-white-ice) 86%, var(--zx-white-pure)) 0%,
+    rgba(255, 255, 255, 0.90) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--zx-accent-mid) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zx-blue-600) 15%, transparent);
+}
+
+:root[data-zx-mode="dark"] .surface-recessed {
+  background: linear-gradient(160deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.78) 100%);
+  border-color: color-mix(in srgb, var(--zx-blue-400) 20%, transparent);
 }
 
 /* Dynamic ZX Brand Gradient Utilities */
 .zx-gradient-text {
-  background: linear-gradient(var(--zx-grad-angle), var(--zx-accent-start) 0%, var(--zx-accent-mid) 52%, var(--zx-accent-end) 100%);
+  background: var(--zx-gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-zx-mode="dark"] .zx-gradient-text {
+  background: linear-gradient(
+    var(--zx-grad-angle),
+    #93C5FD 0%,
+    var(--zx-blue-400) 55%,
+    #FFFFFF 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .zx-gradient-hero {
-  background: linear-gradient(
-    var(--zx-grad-angle),
-    color-mix(in srgb, var(--zx-accent-start) 8%, #ffffff) 0%,
-    color-mix(in srgb, var(--zx-accent-mid) 10%, #ffffff) 52%,
-    color-mix(in srgb, var(--zx-accent-end) 14%, #ffffff) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--zx-accent-mid) 20%, transparent);
+  background: var(--zx-gradient-hero);
+  border: 1px solid color-mix(in srgb, var(--zx-blue-600) 22%, transparent);
+  box-shadow:
+    0 12px 32px -16px color-mix(in srgb, var(--zx-blue-600) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
-/* Sapphire Optical Accent Button */
+:root[data-zx-mode="dark"] .zx-gradient-hero {
+  border-color: color-mix(in srgb, var(--zx-blue-400) 30%, transparent);
+}
+
+.zx-hero-banner {
+  background: var(--zx-gradient-accent);
+  color: var(--zx-white-pure);
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--zx-blue-600) 55%, transparent);
+}
+
+/* Sapphire Optical Accent Button (--zx-gradient-accent) */
 .btn-sapphire {
-  background: linear-gradient(var(--zx-grad-angle), var(--zx-accent-start) 0%, var(--zx-accent-mid) 55%, var(--zx-accent-end) 100%);
-  color: #ffffff;
-  box-shadow:
-    0 8px 20px -6px color-mix(in srgb, var(--zx-accent-mid) 48%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30);
-  transition: filter 150ms ease, transform 120ms ease;
+  background: var(--zx-gradient-accent);
+  color: var(--zx-white-pure);
+  box-shadow: var(--zx-shadow-accent);
+  transition:
+    filter var(--zx-duration-normal) var(--zx-ease-out),
+    transform var(--zx-duration-fast) var(--zx-ease-out),
+    box-shadow var(--zx-duration-normal) var(--zx-ease-out);
 }
 .btn-sapphire:hover:not(:disabled) {
   filter: brightness(1.07);
+  box-shadow: var(--zx-shadow-accent-hover);
 }
 .btn-sapphire:active:not(:disabled) {
   transform: translateY(0.5px);
 }
 
 .btn-ceramic {
-  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--zx-bg-tint) 70%, #ffffff) 100%);
-  color: #1e293b;
-  border: 1px solid color-mix(in srgb, var(--zx-accent-mid) 16%, rgba(15, 23, 42, 0.10));
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 #ffffff;
-  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+  background: linear-gradient(180deg, var(--zx-white-pure) 0%, color-mix(in srgb, var(--zx-white-ice) 68%, var(--zx-white-pure)) 100%);
+  color: #1E293B;
+  border: 1px solid color-mix(in srgb, var(--zx-blue-600) 16%, rgba(15, 23, 42, 0.10));
+  box-shadow: var(--zx-shadow-contact), inset 0 1px 0 var(--zx-white-pure);
+  transition:
+    border-color var(--zx-duration-normal) var(--zx-ease-out),
+    color var(--zx-duration-normal) var(--zx-ease-out),
+    background var(--zx-duration-normal) var(--zx-ease-out);
 }
 .btn-ceramic:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--zx-accent-mid) 45%, transparent);
-  color: var(--zx-accent-mid);
+  border-color: color-mix(in srgb, var(--zx-blue-600) 45%, transparent);
+  color: var(--zx-blue-600);
+}
+
+:root[data-zx-mode="dark"] .btn-ceramic {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.92) 100%);
+  color: #E2E8F0;
+  border: 1px solid color-mix(in srgb, var(--zx-blue-400) 25%, rgba(255, 255, 255, 0.12));
+  box-shadow: none;
 }
 
 .input-ceramic {
-  background: rgba(255, 255, 255, 0.96);
-  color: #0f172a;
-  border: 1px solid color-mix(in srgb, var(--zx-accent-mid) 16%, rgba(15, 23, 42, 0.12));
+  background: var(--zx-white-glass);
+  color: var(--zx-text-main);
+  border: 1px solid color-mix(in srgb, var(--zx-blue-600) 16%, rgba(15, 23, 42, 0.12));
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition:
+    border-color var(--zx-duration-fast) var(--zx-ease-out),
+    box-shadow var(--zx-duration-fast) var(--zx-ease-out);
 }
 .input-ceramic:focus {
   outline: none;
-  border-color: var(--zx-accent-mid);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zx-accent-mid) 16%, transparent);
+  border-color: var(--zx-blue-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zx-blue-600) 16%, transparent);
+}
+
+:root[data-zx-mode="dark"] .input-ceramic {
+  background: rgba(15, 23, 42, 0.90);
+  color: #F8FAFC;
+  border: 1px solid color-mix(in srgb, var(--zx-blue-400) 24%, rgba(255, 255, 255, 0.14));
+}
+
+:root[data-zx-mode="dark"] .text-slate-900,
+:root[data-zx-mode="dark"] .text-slate-800 {
+  color: #F1F5F9;
+}
+:root[data-zx-mode="dark"] .text-slate-700,
+:root[data-zx-mode="dark"] .text-slate-600 {
+  color: #CBD5E1;
+}
+:root[data-zx-mode="dark"] .text-slate-500 {
+  color: #94A3B8;
 }

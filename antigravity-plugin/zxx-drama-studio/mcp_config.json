@@ -7,7 +7,11 @@
         "backend.mcp_server"
       ],
       "env": {
-        "PYTHONPATH": "/Users/zhaoxiaoxi/Desktop/AI短剧制作/02_Antigravity制作/ZXX_Drama_Studio/zxx-drama-studio"
+        "PYTHONPATH": "/Users/zhaoxiaoxi/Desktop/AI短剧制作/02_Antigravity制作/ZXX_Drama_Studio/zxx-drama-studio",
+        "ZXX_STUDIO_ROOT": "/Users/zhaoxiaoxi/Desktop/AI短剧制作/02_Antigravity制作/ZXX_Drama_Studio/zxx-drama-studio",
+        "ZXX_WORKSPACE_ROOT": "/Users/zhaoxiaoxi/Desktop/AI短剧制作",
+        "PYTHONUNBUFFERED": "1",
+        "PATH": "/Users/zhaoxiaoxi/.gemini/bin:/Users/zhaoxiaoxi/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
       }
     }
   }

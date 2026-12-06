@@ -1,17 +1,17 @@
 {
   "name": "zxx-drama-studio",
   "displayName": "ZXX Drama Studio · AI短剧全流程导演工作台",
-  "version": "2.1.0",
-  "description": "ZXX Drama Studio (zxxdrama) 官方 Antigravity 插件：通过 stdio MCP 与 Skill 双向打通 Gemini 4 提示词生成、A05 独立复查、小冰/Higgsfield/Liblib 托管执行与跨平台自动化 Skill。",
-  "author": "ZXX Drama Studio",
-  "keywords": [
-    "ai-drama",
-    "short-drama",
-    "seedance",
-    "higgsfield",
-    "liblib",
-    "mcp",
-    "zxxdrama"
-  ],
-  "homepage": "http://zxxdrama.local:8765"
+  "version": "3.5.0",
+  "description": "ZXX Drama Studio (zxxdrama) 官方 Antigravity 插件：双向打通 Gemini 4 / 模拟推理多模态提示词生成、A05 独立复查建议、管理员思考 Skill 与影视知识库、以及小冰/Higgsfield/Liblib 托管浏览器自动化。",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "ZXX Drama Studio",
+    "url": "https://github.com/zxx-drama-studio"
+  },
+  "homepage": "https://github.com/zxx-drama-studio/zxx-drama-studio",
+  "suggestedPrompts": [
+    "查看 ZXX Drama Studio (zxxdrama) 运行状态、局域网地址与 Gemini 4 推理连通性",
+    "把当前剧本片段与资产图导入剧目，用高自由度模式生成视频提示词并输出 A05 复查建议",
+    "为 Higgsfield AI 或 Liblib 搭建自动化 Skill 并在托管登录浏览器中演练填入"
+  ]
 }

@@ -395,13 +395,21 @@ def _safe_slug(name: str, fallback: str = "custom-item") -> str:
     return cleaned[:80] or fallback
 
 
+def _assert_admin_user(acting_user: dict[str, Any] | None) -> None:
+    """Service-layer RBAC guard: if a user context is passed, require role == 'admin'."""
+    if acting_user is not None and acting_user.get("role") != "admin":
+        raise PermissionError("仅管理员可调用、修改或新增思考 Skill 与影视知识库（当前账号角色：普通成员）")
+
+
 def create_custom_skill(
     skill_id: str,
     name: str,
     description: str,
     content: str,
+    acting_user: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Admin-only: create a new thinking/workflow skill with valid SKILL.md frontmatter."""
+    _assert_admin_user(acting_user)
     slug = _safe_slug(skill_id or name, "custom-skill")
     title = (name or slug).strip()
     desc = (description or "").strip() or f"管理员新增自定义技能：{title}"
@@ -433,8 +441,10 @@ def create_custom_knowledge_doc(
     title: str,
     content: str,
     filename: str = "",
+    acting_user: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Admin-only: create a new film/director knowledge document (.md)."""
+    _assert_admin_user(acting_user)
     clean_title = (title or "").strip()
     body = (content or "").strip()
     if not clean_title:
@@ -458,8 +468,13 @@ def create_custom_knowledge_doc(
     }
 
 
-def update_knowledge_doc(doc_path: str, content: str) -> dict[str, Any]:
+def update_knowledge_doc(
+    doc_path: str,
+    content: str,
+    acting_user: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Admin-only: edit an indexed skill or film knowledge document (creates timestamped backup first)."""
+    _assert_admin_user(acting_user)
     target = Path(doc_path).resolve()
     allowed = _allowed_knowledge_roots()
     if not any(root == target or root in target.parents for root in allowed):
@@ -487,8 +502,12 @@ def update_knowledge_doc(doc_path: str, content: str) -> dict[str, Any]:
     }
 
 
-def delete_custom_knowledge_doc(doc_path: str) -> dict[str, Any]:
+def delete_custom_knowledge_doc(
+    doc_path: str,
+    acting_user: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Admin-only: delete a custom skill/knowledge document (strictly confined to CUSTOM_KNOWLEDGE_ROOT)."""
+    _assert_admin_user(acting_user)
     custom_root = get_custom_knowledge_root().resolve()
     target = Path(doc_path).resolve()
     if custom_root not in target.parents:
@@ -503,8 +522,13 @@ def delete_custom_knowledge_doc(doc_path: str) -> dict[str, Any]:
     return {"ok": True, "deleted": str(target)}
 
 
-def read_knowledge_doc(doc_path: str, max_chars: int = 30000) -> dict[str, Any]:
-    """Read-only preview of a skill or research markdown file (strictly confined to indexed roots)."""
+def read_knowledge_doc(
+    doc_path: str,
+    max_chars: int = 30000,
+    acting_user: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Admin-gated preview of a skill or research markdown file (strictly confined to indexed roots)."""
+    _assert_admin_user(acting_user)
     target = Path(doc_path).resolve()
     allowed = _allowed_knowledge_roots()
     if not any(root == target or root in target.parents for root in allowed):
@@ -661,4 +685,108 @@ def analyze_segment_risks(
         "injected_experience_prompt": injected_block,
         "estimated_packet_tokens": est_packet_tokens,
         "estimated_saved_tokens": saved_tokens,
+    }
+
+
+async def invoke_thinking_skill(
+    skill_id: str,
+    input_text: str,
+    extra_instructions: str = "",
+    provider_override: str | None = None,
+    model_override: str | None = None,
+    acting_user: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Admin-only: invoke an indexed Thinking Skill (`思考用到的 Skill`) on input script/notes."""
+    if acting_user is None:
+        raise PermissionError("请先使用管理员账号登录后再调用思考 Skill")
+    _assert_admin_user(acting_user)
+
+    target_key = (skill_id or "").strip()
+    if not target_key:
+        raise ValueError("请选择要调用的思考 Skill")
+    clean_input = (input_text or "").strip()
+    if not clean_input:
+        raise ValueError("请输入需要思考 Skill 分析的剧本片段或创作指令")
+
+    index = build_knowledge_index()
+    all_skills = (
+        index.get("custom_skills", [])
+        + index.get("project_skills", [])
+        + index.get("global_skills", [])
+    )
+    matched = next(
+        (
+            s for s in all_skills
+            if s.get("id") == target_key
+            or s.get("name") == target_key
+            or s.get("skill_md_path") == target_key
+        ),
+        None,
+    )
+    if not matched:
+        raise FileNotFoundError(f"未找到思考 Skill: {target_key}")
+
+    skill_md_path = Path(matched["skill_md_path"])
+    skill_content = skill_md_path.read_text(encoding="utf-8", errors="ignore")[:12000]
+    risk_ctx = analyze_segment_risks(clean_input)
+
+    system_prompt = (
+        f"你是 ZXX Drama Studio 管理员专属【思考 Skill 执行引擎】，当前正在调用技能：{matched['name']} ({matched['id']})。\n"
+        f"请严格遵循以下 SKILL.md 规范与短剧经验防线，输出结构清晰、可直接落地的导演推演与执行结论：\n\n"
+        f"--- SKILL.md 摘要 ---\n{skill_content}\n"
+    )
+    user_prompt = (
+        f"【待处理素材 / 需求】\n{clean_input}\n\n"
+        f"{risk_ctx['injected_experience_prompt']}\n"
+    )
+    if extra_instructions.strip():
+        user_prompt += f"\n【管理员补充指令】\n{extra_instructions.strip()}\n"
+
+    from backend.services import llm_provider_service
+    from backend.services.settings_service import load_settings
+
+    cfg = load_settings()
+    if provider_override:
+        cfg.setdefault("llm", {})["provider"] = provider_override
+    if model_override:
+        cfg.setdefault("llm", {})["director_model"] = model_override
+
+    try:
+        llm_res = await llm_provider_service.call_llm(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            role="director",
+            settings=cfg,
+        )
+        output_text = llm_res.get("text") or ""
+        model_used = llm_res.get("model") or cfg.get("llm", {}).get("director_model", "")
+        provider_used = llm_res.get("provider") or cfg.get("llm", {}).get("provider", "")
+        tokens_used = int(llm_res.get("tokens") or 0)
+    except Exception as exc:
+        # Fallback to deterministic structured director reasoning so skill invocation remains reliable
+        output_text = (
+            f"### 【{matched['name']}】思考推演结果（本地模拟兜底）\n\n"
+            f"- **技能来源**：`{matched['source_group']}` (`{matched['id']}`)\n"
+            f"- **命中风险路由**：{', '.join(r['label'] for r in risk_ctx['matched_risks']) or '常规标准场次'}\n"
+            f"- **核心必守条款**：{', '.join(risk_ctx['selected_r_codes'])}\n"
+            f"- **素材核心提炼**：共 {len(clean_input)} 字，建议优先锁定空间锚点、人物朝向与对白逐字一致性。\n"
+            f"- **说明**：在线模型暂不可达 ({exc})，已按本地 0-Token 规则库完成预推演。"
+        )
+        model_used = "simulated-skill-router"
+        provider_used = "simulated_reasoning"
+        tokens_used = 0
+
+    return {
+        "ok": True,
+        "skill_id": matched["id"],
+        "skill_name": matched["name"],
+        "source_group": matched["source_group"],
+        "output": output_text,
+        "risk_routing": {
+            "risk_count": risk_ctx["risk_count"],
+            "selected_r_codes": risk_ctx["selected_r_codes"],
+        },
+        "model": model_used,
+        "provider": provider_used,
+        "tokens_used": tokens_used,
     }

@@ -1,12 +1,13 @@
-# ZXX Drama Studio · Antigravity Plugin (3.0.0)
+# ZXX Drama Studio · Antigravity Plugin (3.5.0)
 
-本插件包用于将 **ZXX Drama Studio (`zxxdrama`)** 接入 **Antigravity IDE** 及其插件市场。
+将 **ZXX Drama Studio (`zxxdrama`)** 深度接入 **Antigravity IDE** 并支持标准插件市场分发。
 
-## 包含内容
-- `plugin.json`：Antigravity 插件市场标准清单
-- `mcp_config.json`：注册 `zxx-drama-studio` 本地 MCP 服务（暴露 10 个工具）
-- `skills/zxx-drama-studio/SKILL.md`：Antigravity 对话直接调用工作台的 Skill 说明
+## 组件清单
+- `plugin.json`：符合 Antigravity Marketplace 官方规范的插件清单（含 ZX 原版图标与 3 条推荐指令）
+- `assets/logo.svg`：ZX 蓝白渐变原版矢量标识
+- `mcp_config.json`：注册 `zxx-drama-studio` 双向 stdio MCP 服务（共 **17** 个工具）
+- `skills/zxx-drama-studio/SKILL.md`：Antigravity 智能体工作流技能说明
+- `rules/AGENTS.md`：跨工作区规范路径与安全防重规则
 
-## 本地安装方式
-1. 在 ZXX Drama Studio 网页端「系统与知识库 → Antigravity 插件市场」点击 **一键安装到本地插件目录**；
-2. 或手动将本目录复制到 `~/.gemini/config/plugins/zxx-drama-studio/` 并重启/刷新 Antigravity IDE。
+## 在 Antigravity IDE 中管理
+安装后可在 Antigravity 自定义页面查看或开关：`[zxx-drama-studio](customization://zxx-drama-studio)`

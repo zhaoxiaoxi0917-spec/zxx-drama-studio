@@ -16,7 +16,11 @@ import httpx
 from PIL import Image
 
 from backend.config import DEFAULT_GEMINI_IMAGE_MODEL, WORKSPACE_ROOT
-from backend.services.settings_service import load_settings, resolve_effective_api_key
+from backend.services.settings_service import (
+    get_request_byok_gemini_key,
+    load_settings,
+    resolve_effective_api_key,
+)
 from backend.services.workspace_scanner import is_path_in_allowed_roots, load_project_assets
 
 
@@ -37,7 +41,14 @@ def _safe_slug(name: str) -> str:
 
 
 def gemini_auth_status() -> dict[str, Any]:
+    byok = get_request_byok_gemini_key()
     cfg = load_settings()
+    if byok:
+        return {
+            "configured": True,
+            "model": cfg.get("image", {}).get("model") or DEFAULT_GEMINI_IMAGE_MODEL,
+            "source": "BYOK (当前会话)",
+        }
     settings_key = (cfg.get("image", {}).get("api_key") or "").strip() or (
         (cfg.get("llm", {}).get("api_key") or "").strip() if cfg.get("llm", {}).get("provider") == "gemini" else ""
     )

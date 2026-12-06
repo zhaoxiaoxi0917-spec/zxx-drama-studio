@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import re
 import time
@@ -71,6 +72,7 @@ class NonBlockingPipelineManager:
             "running": run["running"],
             "mode": run["mode"],
             "concurrency": run["concurrency"],
+            "provider": run.get("provider"),
             "started_at": run["started_at"],
             "finished_at": run["finished_at"],
             "counts": counts,
@@ -119,10 +121,11 @@ class NonBlockingPipelineManager:
         skip_writing_if_exists: bool = False,
         blocked_segments: dict[str, str] | None = None,
         extra_instructions: str = "",
+        provider_override: str | None = None,
+        model_override: str | None = None,
         on_update: Callable[[dict[str, Any]], Coroutine[Any, Any, None]] | None = None,
     ) -> dict[str, Any]:
         """Launch non-blocking segment pipeline workers and return immediately with initial snapshot."""
-        # Cancel any stale finished task refs; if actively running, reject duplicate overlapping start
         existing = self._runs.get(project_id)
         if existing and existing.get("running"):
             raise RuntimeError("当前剧目已有并发流水线在运行，请等待完成或先点击停止。")
@@ -132,7 +135,13 @@ class NonBlockingPipelineManager:
             raise ValueError("请至少指定 1 个待执行集段（如 EP01-S01）")
 
         cfg = load_settings()
-        eff_conc = max(1, min(8, int(concurrency or (cfg.get("llm") or {}).get("max_concurrency", 3) or 3)))
+        llm_cfg = cfg.setdefault("llm", {})
+        if provider_override and provider_override.strip():
+            llm_cfg["provider"] = provider_override.strip()
+        if model_override and model_override.strip():
+            llm_cfg["director_model"] = model_override.strip()
+
+        eff_conc = max(1, min(8, int(concurrency or llm_cfg.get("max_concurrency", 3) or 3)))
         eff_mode = mode if mode in ("parallel_fast", "rolling_chain") else "parallel_fast"
         blocked_map = {k.upper(): v for k, v in (blocked_segments or {}).items()}
 
@@ -141,6 +150,7 @@ class NonBlockingPipelineManager:
             "running": True,
             "mode": eff_mode,
             "concurrency": eff_conc,
+            "provider": llm_cfg.get("provider"),
             "started_at": _now_iso(),
             "finished_at": None,
             "jobs": {},
@@ -157,6 +167,7 @@ class NonBlockingPipelineManager:
                 "deduplicated": False,
                 "compiled": False,
                 "model": None,
+                "auth_route": None,
                 "elapsed_seconds": 0.0,
                 "updated_at": _now_iso(),
             }
@@ -166,11 +177,9 @@ class NonBlockingPipelineManager:
             run,
             project_dir,
             on_update,
-            f"启动非阻塞并发流水线（模式={eff_mode}，并发={eff_conc}，共 {len(norm_ids)} 段，隔离挂起 {len(blocked_map)} 段）",
+            f"启动非阻塞并发流水线（引擎={llm_cfg.get('provider')}，模式={eff_mode}，并发={eff_conc}，共 {len(norm_ids)} 段，隔离挂起 {len(blocked_map)} 段）",
         )
 
-        # In rolling_chain mode, track per-segment write completion events so S02 starts right after S01 writes
-        # (never waiting for S01's review/compile!).
         write_done_events: dict[str, asyncio.Event] = {sid: asyncio.Event() for sid in norm_ids}
         for sid in blocked_map:
             if sid in write_done_events:
@@ -228,20 +237,23 @@ class NonBlockingPipelineManager:
                                 if on_update:
                                     await on_update({"type": "llm_stream", "project_id": project_id, "segment_id": sid, **ev})
 
-                        import inspect
                         gen_kwargs: dict[str, Any] = {
                             "project_dir": project_dir,
                             "seg_id": sid,
                             "extra_instructions": extra_instructions,
                         }
                         sig_params = inspect.signature(generate_segment_prompt).parameters
-                        if "on_event" in sig_params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig_params.values()):
+                        has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig_params.values())
+                        if "settings" in sig_params or has_var_kw:
+                            gen_kwargs["settings"] = cfg
+                        if "on_event" in sig_params or has_var_kw:
                             gen_kwargs["on_event"] = _pipe_stream
-                        if "protect_passing_gold" in sig_params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig_params.values()):
+                        if "protect_passing_gold" in sig_params or has_var_kw:
                             gen_kwargs["protect_passing_gold"] = True
 
                         gen_res = await generate_segment_prompt(**gen_kwargs)
                         job["model"] = gen_res.get("model")
+                        job["auth_route"] = gen_res.get("auth_route")
                         val_ok = bool((gen_res.get("validation") or {}).get("passed"))
                         job["stage"] = "validating"
                         job["message"] = "写稿完成，0-Token 硬检通过" if val_ok else "写稿完成，硬检发现待修项，进入 A05 审查返修"
@@ -253,7 +265,6 @@ class NonBlockingPipelineManager:
                             on_update,
                             f"{sid} 写稿落盘 ({gen_res.get('model')}, 硬检={'通过' if val_ok else '待修'})",
                         )
-                # Release downstream segment in rolling_chain mode IMMEDIATELY after write completes!
                 write_done_events[sid].set()
 
                 # Stage 2: Deduplicated Focused A05 Review (>=95, P0=0)
@@ -264,12 +275,16 @@ class NonBlockingPipelineManager:
                         job["message"] = "正在执行去重 A05 审查（聚焦道具与站位，≥95分立即放行）..."
                         job["updated_at"] = _now_iso()
                         await self._emit(run, project_dir, on_update, f"🔍 {sid} 进入 A05 独立审查")
-                        rev_res = await review_segment_a05(
-                            project_dir=project_dir,
-                            seg_id=sid,
-                            auto_repair=auto_repair,
-                            max_rounds=2,
-                        )
+                        rev_kwargs: dict[str, Any] = {
+                            "project_dir": project_dir,
+                            "seg_id": sid,
+                            "auto_repair": auto_repair,
+                            "max_rounds": 2,
+                        }
+                        rev_sig = inspect.signature(review_segment_a05).parameters
+                        if "settings" in rev_sig or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in rev_sig.values()):
+                            rev_kwargs["settings"] = cfg
+                        rev_res = await review_segment_a05(**rev_kwargs)
                         review_passed = bool(rev_res.get("passed"))
                         job["score"] = rev_res.get("total_score")
                         job["p0_count"] = rev_res.get("p0_count")

@@ -1,0 +1,22 @@
+# Render Blueprint — Auto-Deploy ZXX Drama Studio from GitHub
+services:
+  - type: web
+    name: zxx-drama-studio
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: ZXX_PUBLIC_MODE
+        value: "1"
+      - key: ZXX_ADMIN_EMAIL
+        sync: false
+      - key: ZXX_ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ZXX_ACCESS_PIN
+        sync: false
+      - key: ZXX_PUBLIC_ORIGINS
+        value: "https://zhaoxiaoxi0917-spec.github.io"

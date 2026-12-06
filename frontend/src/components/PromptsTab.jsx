@@ -21,8 +21,10 @@ import {
   FileDown,
   Sparkles,
   Wrench,
+  Volume2,
 } from 'lucide-react'
 import { api, exportDownloadUrl, streamSse, triggerBrowserDownload } from '../api'
+import TableReadPanel from './TableReadPanel'
 
 const STAGE_STYLE = {
   queued: { label: '排队中', cls: 'border-slate-200 bg-slate-50 text-slate-600' },
@@ -60,6 +62,7 @@ export default function PromptsTab({
   const [packet, setPacket] = useState(null)
   const [liveReview, setLiveReview] = useState(null)
   const [viewTab, setViewTab] = useState('shots')
+  const [contentRevision, setContentRevision] = useState(0)
   const [msg, setMsg] = useState('')
   const [errMsg, setErrMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -178,6 +181,7 @@ export default function PromptsTab({
         ...(res.gate2_status ? { gate2_status: res.gate2_status } : {}),
       }))
       setEditMode(false)
+      setContentRevision((v) => v + 1)
       setMsg('已保存并完成 0-Token 硬检（若修改了正文，请点击 A05 审查刷新放行凭据）')
     } catch (err) {
       setErrMsg(`保存失败：${err.message}`)
@@ -201,6 +205,7 @@ export default function PromptsTab({
         gate2_status: res.gate2_status,
       }))
       setDraftText(res.content)
+      setContentRevision((v) => v + 1)
       setMsg(
         res.fixes?.length
           ? `0-Token 自动修整完成（${res.fixes.join('；')}），硬检：${res.validation?.passed ? '通过' : '仍有待修项'}`
@@ -619,6 +624,17 @@ export default function PromptsTab({
                   {aiAction === 'review' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                   A05 独立审查 (≥95放行)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditMode(false)
+                    setViewTab('tts')
+                  }}
+                  className="btn-ceramic flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-blue-700"
+                  title="使用 Gemini 3.8 TTS 合成多角色对白试听并校验 30 秒节奏"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-blue-600" /> 对白试听
+                </button>
                 <button type="button" onClick={copyFullPrompt} className="btn-ceramic flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium">
                   <Copy className="h-3.5 w-3.5 text-blue-600" /> 复制TXT
                 </button>
@@ -745,6 +761,13 @@ export default function PromptsTab({
                 >
                   V4.6 绑定槽位与七栏全文
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setViewTab('tts')}
+                  className={`flex items-center gap-1 rounded-lg px-3 py-1.5 font-medium ${viewTab === 'tts' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                >
+                  <Volume2 className="h-3.5 w-3.5" /> 对白试听 (Gemini 3.8 TTS)
+                </button>
                 {(detail.qa_report_content || liveReview) && (
                   <button
                     type="button"
@@ -826,6 +849,14 @@ export default function PromptsTab({
                     {detail.content}
                   </pre>
                 </div>
+              )}
+
+              {viewTab === 'tts' && (
+                <TableReadPanel
+                  projectId={projectId}
+                  segmentId={selectedId}
+                  contentRevision={contentRevision}
+                />
               )}
 
               {viewTab === 'qa' && (liveReview || detail.qa_report_content) && (

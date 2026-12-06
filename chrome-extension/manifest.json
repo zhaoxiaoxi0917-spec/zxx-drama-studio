@@ -1,21 +1,39 @@
 {
   "manifest_version": 3,
-  "name": "ZXX Drama Studio · Browser Session Bridge",
-  "version": "2.1.0",
-  "description": "可选配套扩展：在您的日常 Google Chrome 中一键同步已登录页面（小冰 / Higgsfield / Liblib / 飞书）至 ZXX Drama Studio (zxxdrama)，并安全填入工作台生成的提示词草稿。",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "name": "ZXX Drama Studio · Browser Session & Skill Bridge",
+  "version": "3.1.0",
+  "description": "配套桥接扩展（可选）：将日常 Google Chrome 中已登录的小冰、Higgsfield、Liblib、Google Gemini 及任意创作网站无缝桥接至 ZXX Drama Studio (127.0.0.1:8765 / zxxdrama:8765)，支持会话检测、参考图挂载与安全填草稿。",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms",
+    "clipboardWrite"
+  ],
   "host_permissions": [
     "http://127.0.0.1:8765/*",
     "http://localhost:8765/*",
+    "http://zxxdrama:8765/*",
     "http://zxxdrama.local:8765/*",
+    "http://127.0.0.1:5173/*",
+    "http://zxxdrama:5173/*",
+    "http://zxxdrama.local:5173/*",
+    "https://*.xiaoice.com/*",
     "https://aigc-api-tool.xiaoice.com/*",
     "https://higgsfield.ai/*",
+    "https://*.higgsfield.ai/*",
     "https://www.liblib.tv/*",
-    "https://*.feishu.cn/*"
+    "https://*.liblib.tv/*",
+    "https://www.liblib.art/*",
+    "https://*.liblib.art/*",
+    "https://gemini.google.com/*",
+    "https://*.feishu.cn/*",
+    "<all_urls>"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "ZXX Drama Studio Bridge"
+    "default_title": "ZX Drama Studio · 浏览器会话托管桥"
   },
   "background": {
     "service_worker": "background.js"
@@ -23,9 +41,15 @@
   "content_scripts": [
     {
       "matches": [
+        "https://*.xiaoice.com/*",
         "https://aigc-api-tool.xiaoice.com/*",
         "https://higgsfield.ai/*",
+        "https://*.higgsfield.ai/*",
         "https://www.liblib.tv/*",
+        "https://*.liblib.tv/*",
+        "https://www.liblib.art/*",
+        "https://*.liblib.art/*",
+        "https://gemini.google.com/*",
         "https://*.feishu.cn/*"
       ],
       "js": ["content.js"],

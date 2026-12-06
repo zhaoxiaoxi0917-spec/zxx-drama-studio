@@ -1,6 +1,7 @@
 """Local persistent settings (~/.zxx-drama-studio/settings.json, 0600) & Pre-Wired #1 Xiaoice API."""
 from __future__ import annotations
 
+import contextvars
 import copy
 import ipaddress
 import json
@@ -18,7 +19,18 @@ from backend.config import (
     DESKTOP_HELPER_ROOT,
     SETTINGS_FILE,
     STUDIO_PORT,
+    VITE_DEV_PORT,
+    is_public_mode,
 )
+
+# Ephemeral per-request BYOK Gemini API key (populated from `X-Gemini-Api-Key` header; NEVER persisted to disk)
+BYOK_GEMINI_API_KEY: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "zxx_byok_gemini_api_key", default=""
+)
+
+
+def get_request_byok_gemini_key() -> str:
+    return (BYOK_GEMINI_API_KEY.get() or "").strip()
 
 XIAOICE_PRIMARY_ENDPOINT = "https://aigc-api-tool.xiaoice.com/model-call/call"
 
@@ -28,6 +40,7 @@ AGY_RECOMMENDED_MODELS: list[dict[str, str]] = [
     {"id": "gemini-4-carbon-medium", "label": "Gemini 4 Carbon (Medium) · 疑难场次/精修", "tier": "director"},
     {"id": "gemini-4-hydrogen-medium", "label": "Gemini 4 Hydrogen (Medium) · A05 快审推荐", "tier": "qa"},
     {"id": "gemini-4-hydrogen-low", "label": "Gemini 4 Hydrogen (Low) · 极速轻量", "tier": "qa"},
+    {"id": "simulated-director-v46", "label": "模拟推理 (Simulated Director) · 零密钥本地精修", "tier": "director"},
     {"id": "claude-sonnet-5-5-medium", "label": "Claude Sonnet 5.5 (Medium)", "tier": "director"},
     {"id": "claude-opus-5-5-medium", "label": "Claude Opus 5.5 (Medium)", "tier": "director"},
 ]
@@ -147,7 +160,16 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 }
 
 VALID_WORKFLOW_MODES = set(WORKFLOW_MODES.keys())
-VALID_LLM_PROVIDERS = {"antigravity_cli", "gemini", "openai_compatible"}
+VALID_LLM_PROVIDERS = {
+    "google_account_gemini4",
+    "antigravity_cli",
+    "simulated_reasoning",
+    "gemini",
+    "openai_compatible",
+    "deepseek",
+    "claude",
+    "custom_llm",
+}
 VALID_IMAGE_PROVIDERS = {"gemini_3", "openai_compatible_image", "xiaoice_chrome"}
 
 
@@ -198,7 +220,14 @@ def load_settings(settings_file: Path | None = None) -> dict[str, Any]:
                 return merged
         except Exception:
             pass
-    return copy.deepcopy(DEFAULT_SETTINGS)
+    default_cfg = copy.deepcopy(DEFAULT_SETTINGS)
+    if is_public_mode():
+        # In Public Cloud Mode, default to Gemini SDK if server/BYOK key is used, else zero-key simulated reasoning
+        env_has_gemini = bool((os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip())
+        default_cfg["llm"]["provider"] = "gemini" if env_has_gemini else "simulated_reasoning"
+        default_cfg["server"]["lan_enabled"] = False
+        default_cfg["workspace"]["default_create_in_helper"] = False
+    return default_cfg
 
 
 def save_settings(data: dict[str, Any], settings_file: Path | None = None) -> dict[str, Any]:
@@ -351,12 +380,17 @@ def get_server_urls(settings: dict[str, Any] | None = None) -> dict[str, Any]:
     lan_hostname = "".join(ch for ch in raw_host if ch.isalnum() or ch == "-").strip("-") or DEFAULT_LAN_HOSTNAME
     return {
         "port": port,
+        "vite_port": VITE_DEV_PORT,
         "local_url": f"http://127.0.0.1:{port}",
         "lan_ip": lan_ip,
         "lan_hostname": lan_hostname,
         "lan_url": f"http://{lan_ip}:{port}",
         "lan_mdns_url": f"http://{lan_hostname}.local:{port}",
         "lan_named_url": f"http://{lan_hostname}:{port}",
+        "vite_local_url": f"http://127.0.0.1:{VITE_DEV_PORT}",
+        "vite_lan_url": f"http://{lan_ip}:{VITE_DEV_PORT}",
+        "vite_mdns_url": f"http://{lan_hostname}.local:{VITE_DEV_PORT}",
+        "vite_named_url": f"http://{lan_hostname}:{VITE_DEV_PORT}",
         "lan_enabled": lan_enabled,
         "pin_enabled": pin_enabled,
     }
@@ -375,12 +409,14 @@ def get_masked_settings(settings_file: Path | None = None) -> dict[str, Any]:
     ext_key = raw.get("external_video_api", {}).get("api_key", "")
     pin = raw.get("server", {}).get("access_pin", "")
 
+    llm_prov = raw.get("llm", {}).get("provider", "antigravity_cli")
     masked["llm"]["api_key"] = mask_secret(llm_key)
     masked["llm"]["api_key_configured"] = (
-        (raw["llm"]["provider"] == "antigravity_cli" and AGY_CLI_BIN.exists())
+        llm_prov == "simulated_reasoning"
+        or (llm_prov in ("antigravity_cli", "google_account_gemini4") and AGY_CLI_BIN.exists())
         or bool(llm_key)
-        or (raw["llm"]["provider"] == "gemini" and env_gemini)
-        or (raw["llm"]["provider"] == "openai_compatible" and env_openai)
+        or (llm_prov in ("gemini", "google_account_gemini4") and env_gemini)
+        or (llm_prov in ("openai_compatible", "deepseek", "claude", "custom_llm") and env_openai)
     )
     masked["llm"]["agy_bin_exists"] = AGY_CLI_BIN.exists()
     masked["llm"]["agy_bin_path"] = str(AGY_CLI_BIN)
@@ -423,9 +459,17 @@ def get_desktop_helper_root(settings: dict[str, Any] | None = None) -> Path:
 
 
 def resolve_effective_api_key(section: str, settings: dict[str, Any] | None = None) -> str:
-    """Resolve effective API key for llm / image / external_video_api (settings > env)."""
+    """Resolve effective API key for llm / image / external_video_api (request BYOK > settings > env)."""
+    byok = get_request_byok_gemini_key()
     cfg = settings or load_settings()
     if section == "llm":
+        if byok and cfg.get("llm", {}).get("provider", "gemini") in (
+            "gemini",
+            "google_account_gemini4",
+            "antigravity_cli",
+            "simulated_reasoning",
+        ):
+            return byok
         key = (cfg.get("llm", {}).get("api_key") or "").strip()
         if key:
             return key
@@ -436,6 +480,8 @@ def resolve_effective_api_key(section: str, settings: dict[str, Any] | None = No
             return (os.environ.get("OPENAI_API_KEY") or "").strip()
         return ""
     if section == "image":
+        if byok and cfg.get("image", {}).get("provider", "gemini_3") != "openai_compatible_image":
+            return byok
         key = (cfg.get("image", {}).get("api_key") or "").strip()
         if key:
             return key

@@ -4,8 +4,57 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-STUDIO_ROOT = Path(__file__).resolve().parent.parent
-WORKSPACE_ROOT = Path(os.environ.get("ZXX_WORKSPACE_ROOT", "/Users/zhaoxiaoxi/Desktop/AI短剧制作"))
+CANONICAL_STUDIO_ROOT = Path(
+    "/Users/zhaoxiaoxi/Desktop/AI短剧制作/02_Antigravity制作/ZXX_Drama_Studio/zxx-drama-studio"
+)
+_FILE_STUDIO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _resolve_studio_root() -> Path:
+    """Resolve canonical zxx-drama-studio root, ignoring empty sibling workspace folders."""
+    env_override = os.environ.get("ZXX_STUDIO_ROOT", "").strip()
+    if env_override:
+        cand = Path(env_override).expanduser().resolve()
+        if (cand / "backend").is_dir():
+            return cand
+    if (_FILE_STUDIO_ROOT / "backend").is_dir():
+        return _FILE_STUDIO_ROOT
+    if (CANONICAL_STUDIO_ROOT / "backend").is_dir():
+        return CANONICAL_STUDIO_ROOT
+    return _FILE_STUDIO_ROOT
+
+
+STUDIO_ROOT = _resolve_studio_root()
+
+
+def is_public_mode() -> bool:
+    """Return True when running in public cloud/hosted mode (`ZXX_PUBLIC_MODE=1`)."""
+    return os.environ.get("ZXX_PUBLIC_MODE", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def get_public_allowed_hosts() -> tuple[str, ...]:
+    """Optional comma-separated explicit hostnames allowed in Public Mode."""
+    raw = os.environ.get("ZXX_ALLOWED_HOSTS", "").strip()
+    if not raw:
+        return ()
+    return tuple(h.strip().lower() for h in raw.split(",") if h.strip())
+
+
+def get_public_allowed_origins() -> tuple[str, ...]:
+    """Optional comma-separated explicit CORS origins allowed in Public Mode."""
+    raw = os.environ.get("ZXX_PUBLIC_ORIGINS", "").strip()
+    if not raw:
+        return ()
+    return tuple(o.strip().rstrip("/") for o in raw.split(",") if o.strip())
+
+
+PUBLIC_MODE = is_public_mode()
+_DEFAULT_WORKSPACE_STR = (
+    str(STUDIO_ROOT / "data" / "workspace")
+    if PUBLIC_MODE
+    else "/Users/zhaoxiaoxi/Desktop/AI短剧制作"
+)
+WORKSPACE_ROOT = Path(os.environ.get("ZXX_WORKSPACE_ROOT", _DEFAULT_WORKSPACE_STR))
 
 
 def _resolve_projects_root() -> Path:
@@ -102,6 +151,12 @@ CUSTOM_KNOWLEDGE_ROOT = Path(
         str(STATE_HOME_DIR / "custom_knowledge"),
     )
 )
+QUICK_STUDIO_UPLOADS_DIR = Path(
+    os.environ.get(
+        "ZXX_QUICK_UPLOADS_DIR",
+        str(STATE_HOME_DIR / "quick_uploads"),
+    )
+)
 ANTIGRAVITY_PLUGINS_ROOT = Path(
     os.environ.get(
         "ZXX_ANTIGRAVITY_PLUGINS_ROOT",
@@ -132,8 +187,9 @@ AGY_CLI_BIN = Path(
 )
 NODE_BIN = os.environ.get("ZXX_NODE_BIN", "/Users/zhaoxiaoxi/.local/bin/node")
 CHROME_CDP_URL = os.environ.get("ZXX_CHROME_CDP_URL", "http://127.0.0.1:9222")
-STUDIO_HOST = os.environ.get("ZXX_STUDIO_HOST", "127.0.0.1")
-STUDIO_PORT = int(os.environ.get("ZXX_STUDIO_PORT", "8765"))
+STUDIO_HOST = os.environ.get("ZXX_STUDIO_HOST", "0.0.0.0")
+STUDIO_PORT = int(os.environ.get("PORT") or os.environ.get("ZXX_STUDIO_PORT") or "8765")
+VITE_DEV_PORT = int(os.environ.get("ZXX_VITE_PORT", "5173"))
 DEFAULT_LAN_HOSTNAME = os.environ.get("ZXX_LAN_HOSTNAME", "zxxdrama")
 FRONTEND_DIST = STUDIO_ROOT / "frontend" / "dist"
 

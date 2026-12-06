@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Silk Porcelain-to-Glacier Squircle Base -->
+    <linearGradient id="silkBase" x1="56" y1="36" x2="456" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="45%" stop-color="#F3F8FF" />
+      <stop offset="82%" stop-color="#E3EFFF" />
+      <stop offset="100%" stop-color="#D2E4FF" />
+    </linearGradient>
+
+    <!-- Atmospheric Sky-Sapphire Light Bloom (Upper-Right) -->
+    <radialGradient id="bloomTopRight" cx="76%" cy="22%" r="64%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.34" />
+      <stop offset="48%" stop-color="#93C5FD" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Soft Cyan-Ice Underlight Bloom (Lower-Left) -->
+    <radialGradient id="bloomBottomLeft" cx="24%" cy="82%" r="58%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="#BAE6FD" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- 4-Stop Liquid Sapphire Glass Z Ribbon -->
+    <linearGradient id="zLiquid" x1="136" y1="146" x2="380" y2="366" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A1E5E" />
+      <stop offset="34%" stop-color="#1749CF" />
+      <stop offset="72%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </linearGradient>
+
+    <!-- Pearlescent Glacier-Cyan-to-Cobalt X Counter-Arc -->
+    <linearGradient id="xPearl" x1="144" y1="150" x2="372" y2="364" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="32%" stop-color="#7DD3FC" />
+      <stop offset="68%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    <!-- Specular Silk Rim Light on Ribbon Crest -->
+    <linearGradient id="crestLight" x1="150" y1="146" x2="344" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72" />
+      <stop offset="60%" stop-color="#BAE6FD" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Luminous Zero-Gravity Ambient Shadow -->
+    <filter id="luminousShadow" x="84" y="116" width="344" height="332" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#1D4ED8" flood-opacity="0.28" />
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#0F2A6B" flood-opacity="0.12" />
+    </filter>
+
+    <filter id="outerLift" x="18" y="18" width="476" height="480" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#1E3A8A" flood-opacity="0.14" />
+    </filter>
+  </defs>
+
+  <!-- 1. Atmospheric Porcelain-Glacier Squircle -->
+  <g filter="url(#outerLift)">
+    <rect x="44" y="44" width="424" height="424" rx="102" fill="url(#silkBase)" />
+    <rect x="44" y="44" width="424" height="424" rx="102" fill="url(#bloomTopRight)" />
+    <rect x="44" y="44" width="424" height="424" rx="102" fill="url(#bloomBottomLeft)" />
+    <rect x="45" y="45" width="422" height="422" rx="101" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="2" />
+    <rect x="44.5" y="44.5" width="423" height="423" rx="101.5" stroke="#2563EB" stroke-opacity="0.14" stroke-width="1" />
+  </g>
+
+  <!-- 2. Floating Liquid-Sapphire & Glacier-Glass "ZX" Continuous Ribbon -->
+  <g filter="url(#luminousShadow)">
+    <!-- X Pearlescent Aerodynamic S-Arc -->
+    <path
+      d="M154 156 C188 156 218 192 256 256 C294 320 324 356 358 356"
+      stroke="url(#xPearl)"
+      stroke-width="38"
+      stroke-linecap="round"
+      fill="none"
+    />
+
+    <!-- Air-Cushion Atmospheric Halo at Intersection -->
+    <path
+      d="M154 162 H324 C340 162 346 178 334 192 L178 320 C166 334 172 350 188 350 H358"
+      stroke="#F2F7FF"
+      stroke-width="52"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      fill="none"
+      opacity="0.58"
+    />
+
+    <!-- Z Primary Volumetric 4-Stop Sapphire-to-Ice Ribbon -->
+    <path
+      d="M154 162 H324 C340 162 346 178 334 192 L178 320 C166 334 172 350 188 350 H358"
+      stroke="url(#zLiquid)"
+      stroke-width="38"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      fill="none"
+    />
+
+    <!-- Silk Specular Crest Reflection -->
+    <path
+      d="M154 154 H322 C335 154 340 166 332 178"
+      stroke="url(#crestLight)"
+      stroke-width="7"
+      stroke-linecap="round"
+      fill="none"
+    />
+  </g>
+</svg>

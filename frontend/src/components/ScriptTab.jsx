@@ -386,7 +386,7 @@ export default function ScriptTab({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".md,.txt,.docx,.markdown"
+              accept=".md,.txt,.docx,.pdf,.markdown"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0]
@@ -401,7 +401,7 @@ export default function ScriptTab({
               className="btn-ceramic flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium"
             >
               {uploadingScript ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <Upload className="h-3.5 w-3.5 text-blue-600" />}
-              {uploadingScript ? '导入解析中...' : '上传剧本 (.md / .docx / .txt)'}
+              {uploadingScript ? '导入解析中...' : '上传剧本 (.md / .docx / .pdf / .txt)'}
             </button>
             <button
               type="button"

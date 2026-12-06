@@ -2,25 +2,171 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>ZXX Drama Studio Bridge</title>
+  <title>ZX Drama Studio Bridge</title>
   <style>
-    body { width: 320px; margin: 0; padding: 14px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: linear-gradient(155deg, #f8fbff, #eaf2ff); color: #0f172a; }
-    h1 { font-size: 14px; margin: 0 0 6px; color: #1d4ed8; }
-    p { font-size: 11px; color: #475569; margin: 0 0 10px; line-height: 1.5; }
-    input { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; margin-bottom: 8px; }
-    button { width: 100%; padding: 8px 10px; border-radius: 9px; border: 0; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
-    .primary { background: linear-gradient(135deg, #2563eb, #1e40af); color: #fff; }
-    .secondary { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; }
-    #status { font-size: 11px; color: #0f766e; margin-top: 6px; white-space: pre-wrap; }
+    * { box-sizing: border-box; }
+    body {
+      width: 348px;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: linear-gradient(155deg, #f0f7ff 0%, #ffffff 52%, #e0eeff 100%);
+      color: #0f172a;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .zx-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.5px;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+    h1 { font-size: 13px; margin: 0; color: #0f172a; font-weight: 700; }
+    .sub { font-size: 10px; color: #3b82f6; font-weight: 600; }
+    .badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(147, 197, 253, 0.55);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 9px;
+      box-shadow: 0 4px 14px rgba(30, 64, 175, 0.05);
+    }
+    label { display: block; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .row { display: flex; gap: 6px; margin-bottom: 6px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #0f172a;
+      background: #f8fbff;
+    }
+    select {
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+      font-size: 11px;
+      background: #fff;
+      color: #1e3a8a;
+    }
+    button {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    .primary {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+    .secondary {
+      background: #fff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .quick-btn {
+      padding: 5px 4px;
+      font-size: 10px;
+      margin-bottom: 0;
+      border-radius: 7px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #dbeafe;
+    }
+    #tabSummary { font-size: 11px; color: #475569; line-height: 1.45; }
+    #status {
+      font-size: 11px;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      padding: 7px 9px;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .guard { font-size: 10px; color: #64748b; text-align: center; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <h1>ZX Studio · 浏览器会话桥接</h1>
-  <p>直接复用您当前已登录的 Chrome 页面（小冰 / Higgsfield / Liblib / 飞书），无需重新登录。</p>
-  <input id="studioUrl" value="http://127.0.0.1:8765" placeholder="http://zxxdrama.local:8765" />
-  <button id="btnSync" class="primary">1. 同步当前已登录标签页到 ZX Studio</button>
-  <button id="btnFill" class="secondary">2. 拉取工作台待填提示词并填入当前页</button>
+  <div class="header">
+    <div class="brand">
+      <div class="zx-logo">ZX</div>
+      <div>
+        <h1>ZXX Drama Studio</h1>
+        <div class="sub">登录态网页托管 & Skill 桥接器</div>
+      </div>
+    </div>
+    <span id="connBadge" class="badge">v3.1</span>
+  </div>
+
+  <div class="card">
+    <label>工作台连接地址（本机或局域网 zxxdrama）</label>
+    <div class="row">
+      <input id="studioUrl" type="text" value="http://127.0.0.1:8765" />
+      <select id="presetSelect" title="快捷切换地址">
+        <option value="http://127.0.0.1:8765">本机</option>
+        <option value="http://zxxdrama:8765">zxxdrama</option>
+        <option value="http://zxxdrama.local:8765">.local</option>
+      </select>
+    </div>
+    <div id="tabSummary">正在检测当前标签页登录态与输入框...</div>
+  </div>
+
+  <button id="btnSync" class="primary">1. 同步当前已登录网页到 zxxdrama 托管</button>
+  <button id="btnFill" class="secondary">2. 拉取待执行 Skill / 提示词并安全填草稿</button>
+
+  <div class="card" style="margin-bottom: 6px;">
+    <label>快捷打开目标平台 / 工作台</label>
+    <div class="quick-grid">
+      <button class="quick-btn" data-open="https://aigc-api-tool.xiaoice.com/model-call/call">小冰</button>
+      <button class="quick-btn" data-open="https://higgsfield.ai/?fpr=dankieft&fp_sid=aifilm">Higgsfield</button>
+      <button class="quick-btn" data-open="https://www.liblib.tv/">Liblib</button>
+      <button class="quick-btn" id="btnOpenStudio">工作台</button>
+    </div>
+  </div>
+
   <div id="status"></div>
+  <div class="guard">安全守则：默认仅挂载资产与填入草稿，绝不自动点击付费提交</div>
   <script src="popup.js"></script>
 </body>
 </html>

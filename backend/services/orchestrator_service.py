@@ -1,4 +1,4 @@
-"""Phase 3 orchestrator hooks: clean-context wave packets, cloud polling & macOS notifications."""
+"""Phase 3 orchestrator hooks: clean-context multimodal wave packets, reference link binding, cloud polling & macOS notifications."""
 from __future__ import annotations
 
 import asyncio
@@ -10,6 +10,7 @@ from typing import Any
 
 from backend.services.cdp_service import inspect_xiaoice_video_tab
 from backend.services.knowledge_service import analyze_segment_risks
+from backend.services.link_ingest_service import list_project_links
 from backend.services.script_parser import extract_episode_script_slice
 from backend.services.workspace_scanner import load_project_assets
 
@@ -40,8 +41,10 @@ def build_clean_context_packet(
     segment_id: str,
     previous_prompt_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Build a minimal, clean-context AI writing packet (only 1 episode slice + prev 2 shots + text anchors)."""
+    """Build a minimal, clean-context AI writing packet (1 episode slice + prev tail + asset anchors + ingested links)."""
     ep_slice = extract_episode_script_slice(script_path, episode_num) if script_path.exists() else ""
+    if not ep_slice and script_path.exists():
+        ep_slice = script_path.read_text(encoding="utf-8", errors="replace")[:12000]
     assets = load_project_assets(project_dir)
 
     prev_tail = ""
@@ -49,7 +52,6 @@ def build_clean_context_packet(
         lines = previous_prompt_path.read_text(encoding="utf-8").splitlines()
         prev_tail = "\n".join(lines[-35:])
 
-    # Filter asset text anchors to this episode (supports both normalized `items` and legacy `ep01_*`)
     scene_list = assets.get("scenes", {}).get("items") or assets.get("scenes", {}).get("ep01_scenes") or []
     cast_list = assets.get("cast", {}).get("items") or assets.get("cast", {}).get("ep01_cast") or []
     prop_list = assets.get("props", {}).get("items") or assets.get("props", {}).get("ep01_props") or []
@@ -68,13 +70,32 @@ def build_clean_context_packet(
         if episode_num in (p.get("eps") or [1])
     ]
 
+    # Also surface locally uploaded image files under 02_场景资产 / 03_道具资产 / 04_人设索引
+    local_files = assets.get("local_files") or {}
+    local_asset_files = {
+        "scenes": [f.get("name") for f in (local_files.get("scenes") or [])[:12]],
+        "cast": [f.get("name") for f in (local_files.get("cast") or [])[:12]],
+        "props": [f.get("name") for f in (local_files.get("props") or [])[:12]],
+    }
+
+    # Include compact summaries of attached reference link documents
+    ref_links = [
+        {
+            "title": lk.get("title", ""),
+            "url": lk.get("url", ""),
+            "excerpt": (lk.get("content") or lk.get("excerpt") or "")[:1200],
+        }
+        for lk in list_project_links(project_dir)[:6]
+    ]
+
     ep_flags = [
         f for f in (assets.get("flagged") or [])
         if not f.get("eps") or episode_num in (f.get("eps") or [])
     ]
     risk_analysis = analyze_segment_risks(ep_slice[:12000], asset_flags=ep_flags)
 
-    est_chars = len(ep_slice[:12000]) + len(prev_tail) + len(risk_analysis["injected_experience_prompt"]) + 800
+    ref_chars = sum(len(x.get("excerpt", "")) for x in ref_links)
+    est_chars = len(ep_slice[:12000]) + len(prev_tail) + len(risk_analysis["injected_experience_prompt"]) + ref_chars + 800
     est_tokens = max(2000, int(est_chars * 0.75))
 
     packet = {
@@ -91,7 +112,9 @@ def build_clean_context_packet(
             "scenes": ep_scenes,
             "cast": ep_cast,
             "props": ep_props,
+            "local_uploaded_files": local_asset_files,
         },
+        "reference_links": ref_links,
         "risk_routing": {
             "risk_count": risk_analysis["risk_count"],
             "matched_risks": risk_analysis["matched_risks"],

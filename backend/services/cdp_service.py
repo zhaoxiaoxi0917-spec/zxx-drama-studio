@@ -722,11 +722,15 @@ async def create_cdp_tab(
     url: str,
     browser_ws_url: str,
     cdp_url: str = CHROME_CDP_URL,
+    background: bool = False,
 ) -> str | None:
-    """Open a new Chrome tab via CDP Target.createTarget and bring it to front."""
+    """Open a new Chrome tab via CDP Target.createTarget and optionally bring it to front."""
     target_id: str | None = None
+    create_params: dict[str, Any] = {"url": url}
+    if background:
+        create_params["background"] = True
     async with websockets.connect(browser_ws_url, max_size=4 * 1024 * 1024) as ws:
-        await ws.send(json.dumps({"id": 1, "method": "Target.createTarget", "params": {"url": url}}))
+        await ws.send(json.dumps({"id": 1, "method": "Target.createTarget", "params": create_params}))
         deadline = asyncio.get_running_loop().time() + 5.0
         while True:
             remaining = deadline - asyncio.get_running_loop().time()
@@ -739,7 +743,7 @@ async def create_cdp_tab(
                     raise RuntimeError(f"CDP Target.createTarget error: {msg['error']}")
                 target_id = (msg.get("result") or {}).get("targetId")
                 break
-        if target_id:
+        if target_id and not background:
             await ws.send(
                 json.dumps({"id": 2, "method": "Target.activateTarget", "params": {"targetId": target_id}})
             )
@@ -748,7 +752,7 @@ async def create_cdp_tab(
             except asyncio.TimeoutError:
                 pass
 
-    if target_id:
+    if target_id and not background:
         # Best-effort Page.bringToFront on the newly created tab
         brought = False
         try:
@@ -1320,4 +1324,435 @@ async def extract_xiaoice_generated_images(cdp_url: str = CHROME_CDP_URL) -> dic
         "tab_title": tab.get("title", ""),
         "tab_url": tab.get("url", ""),
         "images": (res or {}).get("images") or [],
+    }
+
+
+SITE_LOGIN_INSPECT_JS = r"""
+(() => {
+  const title = document.title || '';
+  const url = location.href || '';
+  const host = (location.hostname || '').toLowerCase();
+  const text = (document.body ? document.body.innerText : '').slice(0, 6000);
+
+  function collectAll(root, selector, out) {
+    if (!root || !root.querySelectorAll) return;
+    for (const el of root.querySelectorAll(selector)) out.push(el);
+    for (const n of root.querySelectorAll('*')) {
+      if (n.shadowRoot) collectAll(n.shadowRoot, selector, out);
+    }
+  }
+
+  const editables = [];
+  collectAll(document, 'textarea, [contenteditable="true"], [role="textbox"], input[type="text"]', editables);
+  const visibleInputs = editables.filter(el => {
+    const r = el.getBoundingClientRect();
+    return r.width > 80 && r.height > 20 && !el.disabled && !el.readOnly;
+  });
+
+  const fileInputs = [];
+  collectAll(document, 'input[type="file"]', fileInputs);
+
+  const buttons = [];
+  collectAll(document, 'button, [role="button"]', buttons);
+  const submitButtons = buttons.filter(b => {
+    const label = (b.innerText || b.getAttribute('aria-label') || '').trim();
+    return /^(generate|create|run|submit|立即生成|开始生成|生成|提交|发送)$/i.test(label) ||
+           /generate|生成视频|生成图片|立即生成/i.test(label);
+  });
+
+  const hasAvatarOrProfile = Boolean(
+    document.querySelector('img[alt*="avatar" i], img[class*="avatar" i], [class*="user-avatar" i], [data-testid*="avatar" i], a[href*="/profile"], [aria-label*="Google Account" i], [aria-label*="Google 账号" i]')
+  );
+  const hasWecomIframe = [...document.querySelectorAll('iframe')].some(f => (f.src || '').includes('work.weixin.qq.com'));
+  const explicitLoginUrl = /\/(login|signin|sign-in|sso|oauth|auth)(\b|\/|\?)/i.test(url);
+  const strongLoginGate = hasWecomIframe || explicitLoginUrl || (
+    /sign in|log in|扫码登录|微信扫码|请先登录|登录\/注册/i.test(text) &&
+    visibleInputs.length === 0 &&
+    !hasAvatarOrProfile
+  );
+
+  let siteType = 'generic';
+  if (host.includes('xiaoice.com')) siteType = 'xiaoice';
+  else if (host.includes('higgsfield.ai')) siteType = 'higgsfield';
+  else if (host.includes('liblib.tv') || host.includes('liblib.art')) siteType = 'liblib';
+  else if (host.includes('gemini.google.com')) siteType = 'google_gemini';
+  else if (host.includes('feishu.cn') || host.includes('larksuite.com')) siteType = 'feishu';
+
+  const wfIds = [...text.matchAll(/WF[a-zA-Z0-9]{16,}/g)].map(m => m[0]);
+
+  return {
+    url,
+    title,
+    hostname: host,
+    site_type: siteType,
+    logged_in: !strongLoginGate && (hasAvatarOrProfile || visibleInputs.length > 0 || fileInputs.length > 0),
+    likely_needs_login: strongLoginGate,
+    has_prompt_box: visibleInputs.length > 0,
+    prompt_input_count: visibleInputs.length,
+    file_input_count: fileInputs.length,
+    supports_image_upload: fileInputs.length > 0 || /upload|drop image|参考图|上传图片|垫图|首帧/i.test(text),
+    has_submit_button: submitButtons.length > 0,
+    submit_labels: submitButtons.slice(0, 4).map(b => (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 30)),
+    sample_placeholders: visibleInputs.slice(0, 4).map(el => el.getAttribute('placeholder') || el.getAttribute('aria-label') || el.tagName),
+    visible_task_ids: [...new Set(wfIds)].slice(0, 20),
+  };
+})()
+"""
+
+
+def _match_site_aliases(url_or_host: str) -> list[str]:
+    raw = (url_or_host or "").strip().lower()
+    host = _url_hostname(raw) if "://" in raw else raw.split("/")[0]
+    host_clean = host.replace("www.", "")
+    if "liblib" in host_clean:
+        return ["liblib.tv", "liblib.art"]
+    if "xiaoice" in host_clean:
+        return ["aigc-api-tool.xiaoice.com", "xiaoice.com"]
+    if "higgsfield" in host_clean:
+        return ["higgsfield.ai"]
+    if "gemini.google" in host_clean or host_clean == "google":
+        return ["gemini.google.com", "aistudio.google.com"]
+    if "feishu" in host_clean or "larksuite" in host_clean:
+        return ["feishu.cn", "larksuite.com"]
+    return [host_clean] if host_clean else [raw]
+
+
+async def open_hosted_tab(
+    url: str,
+    background: bool = False,
+    cdp_url: str = CHROME_CDP_URL,
+) -> dict[str, Any]:
+    """Open or reuse a logged-in tab in Studio's persistent 9222 Chrome (foreground or background)."""
+    target_url = (url or "").strip()
+    if not target_url.startswith(("http://", "https://")):
+        raise ValueError(f"无效的网页地址: {url}")
+
+    status = await check_cdp_status(cdp_url)
+    aliases = _match_site_aliases(target_url)
+    if status.get("connected"):
+        existing_tab = next(
+            (
+                t for t in (status.get("tabs") or [])
+                if any(a and a in (t.get("url") or "").lower() for a in aliases)
+            ),
+            None,
+        )
+        if existing_tab:
+            if not background:
+                await bring_tab_to_front(
+                    existing_tab.get("ws_url"),
+                    tab_id=existing_tab.get("id"),
+                    cdp_url=status.get("cdp_url") or cdp_url,
+                    browser_ws_url=existing_tab.get("browser_ws_url") or status.get("browser_ws_url"),
+                )
+            return {
+                "ok": True,
+                "action": "reused_existing_tab",
+                "background": background,
+                "tab_id": existing_tab.get("id"),
+                "url": existing_tab.get("url"),
+                "title": existing_tab.get("title"),
+                "message": f"已复用 9222 托管 Chrome 中已打开的页面：{existing_tab.get('title') or existing_tab.get('url')}",
+            }
+        if status.get("browser_ws_url"):
+            tid = await create_cdp_tab(
+                target_url,
+                status["browser_ws_url"],
+                cdp_url=status.get("cdp_url") or cdp_url,
+                background=background,
+            )
+            return {
+                "ok": True,
+                "action": "opened_new_tab",
+                "background": background,
+                "tab_id": tid,
+                "url": target_url,
+                "message": f"已在 9222 托管 Chrome {'后台' if background else '前台'}打开：{target_url}",
+            }
+
+    port = int(urlparse(cdp_url).port or 9222)
+    launched = await launch_studio_chrome(urls=[target_url], port=port)
+    return {
+        "ok": bool(launched.get("ok", True)),
+        "action": "launched_studio_chrome",
+        "background": background,
+        "url": target_url,
+        "chrome_launch": launched,
+        "message": launched.get("message") or f"已启动 9222 托管 Chrome 并打开：{target_url}",
+    }
+
+
+async def inspect_site_login_and_dom(
+    url_or_host: str,
+    cdp_url: str = CHROME_CDP_URL,
+) -> dict[str, Any]:
+    """Inspect whether a target website is open and logged in inside Hosted Chrome 9222."""
+    status = await check_cdp_status(cdp_url)
+    aliases = _match_site_aliases(url_or_host)
+    if not status.get("connected"):
+        return {
+            "connected": False,
+            "tab_found": False,
+            "logged_in": False,
+            "ready_for_fill": False,
+            "aliases": aliases,
+            "info": None,
+            "message": "9222 专属托管 Chrome 尚未启动，点击「打开托管登录浏览器」即可登录一次并长期复用。",
+        }
+
+    tabs = status.get("tabs") or []
+    matching = [
+        t for t in tabs
+        if any(a and a in (t.get("url") or "").lower() for a in aliases) and (t.get("ws_url") or t.get("id"))
+    ]
+    if not matching:
+        return {
+            "connected": True,
+            "tab_found": False,
+            "logged_in": False,
+            "ready_for_fill": False,
+            "aliases": aliases,
+            "info": None,
+            "message": f"9222 托管浏览器在线，但尚未打开目标站点 ({aliases[0]}) 标签页。",
+        }
+
+    if any("xiaoice" in a for a in aliases):
+        matching.sort(key=lambda t: 0 if "/model-call/call" in (t.get("url") or "") else 1)
+
+    tab = matching[0]
+    info = await evaluate_in_tab(
+        tab.get("ws_url") or "",
+        SITE_LOGIN_INSPECT_JS,
+        timeout=8.0,
+        browser_ws_url=tab.get("browser_ws_url") or status.get("browser_ws_url"),
+        target_id=tab.get("id"),
+    )
+    info_dict = info if isinstance(info, dict) else {}
+    logged_in = bool(info_dict.get("logged_in")) and not bool(info_dict.get("likely_needs_login"))
+    has_prompt = bool(info_dict.get("has_prompt_box"))
+    return {
+        "connected": True,
+        "tab_found": True,
+        "tab_id": tab.get("id"),
+        "tab_title": tab.get("title"),
+        "tab_url": tab.get("url"),
+        "ws_url": tab.get("ws_url"),
+        "browser_ws_url": tab.get("browser_ws_url") or status.get("browser_ws_url"),
+        "logged_in": logged_in,
+        "ready_for_fill": logged_in and has_prompt,
+        "info": info_dict,
+        "message": (
+            f"已连接已登录标签页「{tab.get('title') or aliases[0]}」（输入框 {info_dict.get('prompt_input_count', 0)} 个，支持垫图: {'是' if info_dict.get('supports_image_upload') else '否'}）"
+            if logged_in
+            else f"已找到「{tab.get('title') or aliases[0]}」标签页，当前可能需要先在浏览器内完成登录授权"
+        ),
+    }
+
+
+async def stage_images_in_tab(
+    ws_url: str | None,
+    image_paths: list[str],
+    *,
+    browser_ws_url: str | None = None,
+    target_id: str | None = None,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    """Stage local reference image files onto <input type='file'> or dropzone in a logged-in Chrome tab via CDP."""
+    resolved_files: list[str] = []
+    for raw_p in image_paths or []:
+        if not raw_p:
+            continue
+        p = Path(str(raw_p)).expanduser()
+        if p.exists() and p.is_file():
+            resolved_files.append(str(p.resolve()))
+
+    if not resolved_files:
+        return {
+            "ok": False,
+            "staged_count": 0,
+            "method": "none",
+            "reason": "未提供有效的本地参考图文件路径",
+        }
+
+    # Try native CDP DOM.setFileInputFiles first when direct ws_url is available
+    if ws_url:
+        try:
+            async with websockets.connect(ws_url, max_size=20 * 1024 * 1024, open_timeout=4.0) as ws:
+                req_seq = 0
+
+                async def _cdp_call(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+                    nonlocal req_seq
+                    req_seq += 1
+                    cid = req_seq
+                    await ws.send(json.dumps({"id": cid, "method": method, "params": params or {}}))
+                    deadline = asyncio.get_running_loop().time() + timeout
+                    while True:
+                        rem = deadline - asyncio.get_running_loop().time()
+                        if rem <= 0:
+                            raise asyncio.TimeoutError(f"CDP {method} timed out")
+                        msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=rem))
+                        if msg.get("id") == cid:
+                            if "error" in msg:
+                                raise RuntimeError(f"CDP {method} error: {msg['error']}")
+                            return msg.get("result") or {}
+
+                await _cdp_call("DOM.enable")
+                doc = await _cdp_call("DOM.getDocument", {"depth": 1})
+                root_id = (doc.get("root") or {}).get("nodeId")
+                if root_id:
+                    qres = await _cdp_call(
+                        "DOM.querySelectorAll",
+                        {"nodeId": root_id, "selector": 'input[type="file"]'},
+                    )
+                    node_ids = qres.get("nodeIds") or []
+                    if node_ids:
+                        target_node = node_ids[0]
+                        await _cdp_call(
+                            "DOM.setFileInputFiles",
+                            {"files": resolved_files, "nodeId": target_node},
+                        )
+                        await evaluate_in_tab(
+                            ws_url,
+                            r"""(() => {
+                              const inp = document.querySelector('input[type="file"]');
+                              if (inp) {
+                                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                                inp.dispatchEvent(new Event('change', { bubbles: true }));
+                              }
+                              return true;
+                            })()""",
+                            user_gesture=True,
+                        )
+                        return {
+                            "ok": True,
+                            "staged_count": len(resolved_files),
+                            "files": resolved_files,
+                            "method": "cdp_dom_file_input",
+                            "message": f"已通过托管浏览器原生文件通道挂载 {len(resolved_files)} 张参考图（未自动提交）",
+                        }
+        except Exception:
+            pass
+
+    # Fallback: DataTransfer File injection into shadow-root file input or dropzone
+    encoded_items: list[dict[str, str]] = []
+    for fp in resolved_files[:6]:
+        p = Path(fp)
+        suffix = p.suffix.lower()
+        mime = "image/jpeg" if suffix in (".jpg", ".jpeg") else ("image/webp" if suffix == ".webp" else "image/png")
+        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+        encoded_items.append({"name": p.name, "mime": mime, "b64": b64})
+
+    stage_js = f"""
+    (() => {{
+      const items = {json.dumps(encoded_items)};
+      const dt = new DataTransfer();
+      for (const it of items) {{
+        const bin = atob(it.b64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        dt.items.add(new File([arr], it.name, {{ type: it.mime }}));
+      }}
+      function findFileInput(root) {{
+        if (!root || !root.querySelectorAll) return null;
+        const direct = root.querySelector('input[type="file"]');
+        if (direct) return direct;
+        for (const el of root.querySelectorAll('*')) {{
+          if (el.shadowRoot) {{
+            const found = findFileInput(el.shadowRoot);
+            if (found) return found;
+          }}
+        }}
+        return null;
+      }}
+      const inp = findFileInput(document);
+      if (inp) {{
+        inp.files = dt.files;
+        inp.dispatchEvent(new Event('input', {{ bubbles: true }}));
+        inp.dispatchEvent(new Event('change', {{ bubbles: true }}));
+        return {{ ok: true, method: 'datatransfer_file_input', count: items.length }};
+      }}
+      const dropzone = document.querySelector('[class*="upload" i], [class*="drop" i], textarea, [contenteditable="true"]');
+      if (dropzone) {{
+        dropzone.dispatchEvent(new DragEvent('drop', {{ bubbles: true, cancelable: true, dataTransfer: dt }}));
+        return {{ ok: true, method: 'datatransfer_dropzone', count: items.length }};
+      }}
+      return {{ ok: false, reason: '当前页面未检测到文件上传控件（请确认已进入图生视频/参考图面板）' }};
+    }})()
+    """
+    res = await evaluate_in_tab(
+        ws_url or "",
+        stage_js,
+        user_gesture=True,
+        bring_to_front=True,
+        browser_ws_url=browser_ws_url,
+        target_id=target_id,
+    )
+    ok = bool(isinstance(res, dict) and res.get("ok"))
+    return {
+        "ok": ok,
+        "staged_count": len(resolved_files) if ok else 0,
+        "files": resolved_files,
+        "method": (res or {}).get("method", "datatransfer") if isinstance(res, dict) else "unknown",
+        "detail": res,
+        "message": (
+            f"已挂载 {len(resolved_files)} 张参考资产图至当前创作页（未自动提交扣费）"
+            if ok
+            else f"参考图挂载提示：{(res or {}).get('reason', '未找到上传区')}"
+        ),
+    }
+
+
+async def get_hosted_browser_overview(cdp_url: str = CHROME_CDP_URL) -> dict[str, Any]:
+    """Return comprehensive Hosted Logged-in Browser status & plugin guidance for ZXX Drama Studio UI."""
+    cdp = await check_cdp_status(cdp_url)
+    tabs = cdp.get("tabs") or []
+
+    tracked_sites = [
+        {"id": "xiaoice", "name": "小冰 AIGC 制片台", "url": XIAOICE_TARGET_URL, "aliases": ["aigc-api-tool.xiaoice.com", "xiaoice.com"]},
+        {"id": "higgsfield", "name": "Higgsfield AI", "url": "https://higgsfield.ai/?fpr=dankieft&fp_sid=aifilm", "aliases": ["higgsfield.ai"]},
+        {"id": "liblib", "name": "Liblib AI 哩布哩布", "url": "https://www.liblib.tv/", "aliases": ["liblib.tv", "liblib.art"]},
+        {"id": "google_gemini", "name": "Google / Gemini 网页会话", "url": "https://gemini.google.com/app", "aliases": ["gemini.google.com", "accounts.google.com"]},
+        {"id": "feishu", "name": "飞书文档 / 资产表", "url": "https://www.feishu.cn/", "aliases": ["feishu.cn", "larksuite.com"]},
+    ]
+
+    site_statuses: list[dict[str, Any]] = []
+    for s in tracked_sites:
+        matched_tab = next(
+            (t for t in tabs if any(a in (t.get("url") or "").lower() for a in s["aliases"])),
+            None,
+        )
+        site_statuses.append({
+            "id": s["id"],
+            "name": s["name"],
+            "default_url": s["url"],
+            "tab_open": matched_tab is not None,
+            "tab_title": matched_tab.get("title") if matched_tab else None,
+            "tab_url": matched_tab.get("url") if matched_tab else None,
+        })
+
+    return {
+        "connected": bool(cdp.get("connected")),
+        "cdp_url": cdp.get("cdp_url") or cdp_url,
+        "browser": cdp.get("browser"),
+        "discovery_source": cdp.get("discovery_source"),
+        "profile_dir": str(STUDIO_CHROME_PROFILE_DIR),
+        "chrome_installed": MACOS_CHROME_BIN.exists(),
+        "tab_count": cdp.get("tab_count", 0),
+        "tabs": tabs,
+        "sites": site_statuses,
+        "needs_chrome_extension": False,
+        "plugin_faq": {
+            "question": "如果这些网站需要登录，直接托管调用登录后的会话，是否需要在 Google Chrome 安装相关插件？",
+            "short_answer": "默认不需要安装插件（零插件即可托管调用）；同时也为您提供了一键可选的日常 Chrome 伴侣扩展！",
+            "mode_a_managed_cdp": {
+                "title": "方式 A（默认推荐 · 零插件）：9222 专属托管 Chrome 会话",
+                "requires_plugin": False,
+                "summary": "点击「打开托管登录浏览器」会启动独立的持久化 Google Chrome 窗口（配置保存在 ~/.zxx-drama-studio/chrome-profile）。像平时用浏览器一样登录一次 Google、小冰、Higgsfield、Liblib 或飞书，zxxdrama 即可直接托管打开标签页、挂载参考图、填入提示词并执行自动化 Skill。",
+            },
+            "mode_b_companion_extension": {
+                "title": "方式 B（可选增强）：Google Chrome 伴侣扩展 (chrome-extension/)",
+                "requires_plugin": True,
+                "summary": "如果您不想使用 9222 托管窗口，而是想直接在您平时一直开着的日常 Chrome 主窗口里桥接已登录标签页，可在 chrome://extensions 加载项目内置的 chrome-extension 文件夹，支持 127.0.0.1:8765 与局域网 zxxdrama:8765 双向指令同步。",
+            },
+        },
     }

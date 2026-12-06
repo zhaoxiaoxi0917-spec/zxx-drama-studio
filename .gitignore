@@ -11,5 +11,8 @@ frontend/dist/
 # OS
 .DS_Store
 
-# Local fix snapshots (contain full .git copies)
-_backups/pre-fix_*/
+# Local backups & snapshots
+_backups/
+backups/
+.env
+*.sqlite3
